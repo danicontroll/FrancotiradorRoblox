@@ -25,6 +25,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local MapBuilder = require(script.Parent:WaitForChild("MapBuilder"))
 local CoverDestruction = require(script.Parent:WaitForChild("CoverDestructionService"))
+local ScoreService = require(script.Parent:WaitForChild("ScoreService"))
 
 local capture = Config.Capture
 local role = Config.Role
@@ -154,6 +155,7 @@ end
 local function releasePost()
 	local previous = sniper
 	sniper = nil
+	ScoreService.setSniper(nil)
 	if previous then
 		api.removeSniperRifle(previous)
 	end
@@ -191,6 +193,8 @@ local function assignPost(player)
 	graceUntil = now + (role.ReliefGrace or 0)
 	lastActivity = now
 	afkWarned = false
+	ScoreService.setSniper(player)
+	ScoreService.addPostTaken(player, previous ~= nil)
 	api.setPostVisible(false)
 
 	RoleEvent:FireAllClients({

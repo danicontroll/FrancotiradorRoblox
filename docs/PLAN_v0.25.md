@@ -1,6 +1,6 @@
 # Plan v0.25 - Torre, puntos, marcador y explosiones
 
-Estado: fases 0 y 1 implementadas en v0.25.0 y probadas en Studio con 1 y 2 jugadores en v0.25.1 (personajes movidos por script; falta partida real: disparo a rivales, recorrido a pie, tactil). Fases 2 a 5 sin empezar.
+Estado: fases 0 y 1 implementadas en v0.25.0 y probadas en Studio con 1 y 2 jugadores en v0.25.1 (personajes movidos por script; falta partida real: tactil y varios jugadores). Fase 2 implementada y probada en v0.26.0. Fases 3 a 5 sin empezar.
 Base revisada: v0.24.2. Revision hecha leyendo el codigo, sin Play-test en Studio.
 Las referencias archivo:linea de la seccion 1 son de v0.24.2.
 Todos los numeros van a `Config.luau` y son puntos de partida para probar.
@@ -109,7 +109,7 @@ Listo cuando: cada accion de la tabla suma lo indicado, una sola vez.
 Listo cuando: un jugador nuevo ve ambos tableros al aparecer y su total sigue ahi al volver a entrar.
 
 ### Fase 4 - Explosiones
-1. Autor en `armMine` y `detonate`; los puntos por mina quedan atribuidos.
+1. (Hecho en la fase 2) Autor en `armMine`; falta pasarlo a las minas que detonen en cadena.
 2. Evento unico `MineExploded` y nuevo `ExplosionClient`; quitar los efectos del servidor.
 3. Empuje, proteccion por cobertura y reaccion en cadena.
 4. Limite de crateres y nueva regla de huecos.

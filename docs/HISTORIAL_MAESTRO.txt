@@ -650,3 +650,9 @@
 - Problema visto en Studio: quien venia de la torre reaparecia en primera persona y de espaldas a la pista.
 - Ajuste: SniperClient (faceTrackOnSpawn) coloca la camara detras, mirando a la pista, al aparecer. Distancia en Config.Runner.CameraDistance=12.
 - Play-test en Studio con 2 jugadores y script temporal de servidor: 32 de 32 comprobaciones OK (puesto, limites, relevo unico, gracia, inactividad, escudo, minas, limpieza). Personajes movidos por script; falta partida real (disparo a rivales, recorrido a pie, tactil).
+
+## v0.26.0 - sistema de puntos (2026-12-16)
+- ScoreService.luau (servidor) suma segun Config.Score: 10 por cada 100 studs (una vez por vida, hasta 400), 100 por relevo, 25 por puesto vacio, 5 a 30 por eliminacion segun el avance de la victima, +10 si fue con mina y rachas de 3/5/10 = 15/30/75. Morir no resta. Con menos de 2 jugadores no se suma.
+- Las minas guardan quien las detono de un disparo; las activadas por proximidad no dan puntos a nadie.
+- leaderstats Puntos y Relevos; ScoreClient.client.luau muestra el total y los avisos.
+- Play-test en Studio con 2 jugadores: 34 de 34 comprobaciones OK, con disparos por el remote real. El escudo frena la bala. Los puntos no se guardan aun (fase 3).

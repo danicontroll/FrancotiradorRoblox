@@ -26,6 +26,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local CoverDestruction = require(script.Parent:WaitForChild("CoverDestructionService"))
 local SpawnProtection = require(script.Parent:WaitForChild("SpawnProtection"))
+local ScoreService = require(script.Parent:WaitForChild("ScoreService"))
 
 local combat = Config.Combat
 local weapon = Config.Weapon
@@ -886,8 +887,9 @@ local function rejectShot(player, reason)
 end
 
 -- Disparar una mina la detona. MineService expone una BindableFunction
--- solo para el servidor, asi que el cliente no puede activar minas.
-local function tryShootMine(part)
+-- solo para el servidor, asi que el cliente no puede activar minas. El
+-- tirador viaja como autor: los puntos de la explosion son suyos.
+local function tryShootMine(part, shooter)
 	if not part then
 		return false
 	end
@@ -899,7 +901,7 @@ local function tryShootMine(part)
 	if not hit or not hit:IsA("BindableFunction") then
 		return false
 	end
-	return hit:Invoke(model) == true
+	return hit:Invoke(model, shooter) == true
 end
 
 
@@ -1015,10 +1017,14 @@ local function onFire(player, targetPoint)
 		else
 			hitHumanoid:TakeDamage(weapon.Damage)
 		end
+		if hitHumanoid.Health <= 0 then
+			local victim = Players:GetPlayerFromCharacter(hitHumanoid.Parent)
+			ScoreService.addElimination(player, victim, false)
+		end
 		HitEvent:FireClient(player, true)
 		spawnFlash(hitPosition, Color3.fromRGB(255, 90, 70), 1.4, 0.15)
 	elseif result then
-		if tryShootMine(result.Instance) then
+		if tryShootMine(result.Instance, player) then
 			-- La mina ya esta armada: destello rojo y el servidor la
 			-- hara detonar en la siguiente comprobacion de mecha.
 			HitEvent:FireClient(player, true)

@@ -1,9 +1,9 @@
-﻿# Francotirador (Roblox) - Contexto rapido
+# Francotirador (Roblox) - Contexto rapido
 
 Prototipo jugable de Roblox (Luau). Fuente de verdad del gameplay: `src/ReplicatedStorage/Config.luau`. 
 **Regla:** no hardcodear numeros de gameplay; cambiar valores en `Config`.
 
-## Estado actual (v0.25.1)
+## Estado actual (v0.26.0)
 - Mapa 500 studs con puesto elevado (`Config.Map`).
 - Rifle de francotirador: 8 balas, recarga 5s, 3 miras (4x/8x/12x), laser replicado, sonido 3D.
 - La franco **no** aparece al reaparecer (`Weapon.Testing.GiveOnSpawn=false`).
@@ -12,14 +12,15 @@ Prototipo jugable de Roblox (Luau). Fuente de verdad del gameplay: `src/Replicat
 - Relevo: solo tocando al francotirador (`Role.TouchDistance`). El anterior vuelve a la salida, el nuevo recibe 8/8 balas y 3 s sin poder ser relevado, y la pista se repara.
 - El puesto queda libre si el francotirador muere, se va o pasa 45 s sin disparar habiendo rivales (`Role.AfkTimeout`).
 - Escudo de 5 s al aparecer contra disparos y minas (`Combat.RespawnInvulnerability`).
+- Puntos (`Config.Score`): por avanzar, tomar el puesto, relevar y eliminar (con extra por mina y rachas). Se ven en la lista de jugadores y en pantalla. Hacen falta 2 jugadores para sumar; aun no se guardan entre partidas.
 - Coberturas destructibles por celdas + escombros; minas; arrastre con E; restauracion FIFO global a 2 min (`Config.Restore`).
 - Servidor autoritativo (disparo, dano, destruccion, captura, arrastre, minas, laser). Cliente solo input/visual.
 
 ## Estructura
 - `src/` codigo fuente (Rojo/project layout).
   - `src/ReplicatedStorage/Config.luau` **configuracion unica**.
-  - `src/ServerScriptService/` logica servidor (`WeaponService`, `RoleService`, `MapBuilder`, `CoverDestructionService`, `MineService`, `CoverGrabService`, `RestoreQueue`, `SpawnProtection`, `BuildMapOnStart`).
-  - `src/StarterPlayer/StarterPlayerScripts/` cliente (`SniperClient`, `CoverDestructionClient`, `CoverGrabClient`).
+  - `src/ServerScriptService/` logica servidor (`WeaponService`, `RoleService`, `MapBuilder`, `CoverDestructionService`, `MineService`, `CoverGrabService`, `RestoreQueue`, `SpawnProtection`, `ScoreService`, `BuildMapOnStart`).
+  - `src/StarterPlayer/StarterPlayerScripts/` cliente (`SniperClient`, `CoverDestructionClient`, `CoverGrabClient`, `ScoreClient`).
 - `build/Francotirador.rbxlx` place generado (abrir en Roblox Studio). El nombre del archivo es estable.
 - `tools/` scripts PowerShell: generar/validar place y check Luau.
 - `docs/` documentacion extendida.
@@ -42,6 +43,7 @@ Prototipo jugable de Roblox (Luau). Fuente de verdad del gameplay: `src/Replicat
 - Balance/tiempos/alcances/minas/laser/limites torre: `Config.luau`.
 - Disparo/entrega rifle/bloqueo torre/laser/sonido: `WeaponService.server.luau` + `SniperClient.client.luau`.
 - Captura/relevo de rol: `RoleService.luau` (+ `Config.Capture/Role`).
+- Puntos: `ScoreService.luau` + `ScoreClient.client.luau` (+ `Config.Score`).
 - Mapa/coberturas/zona captura: `MapBuilder.luau` (+ `Config.Map`).
 - Destruccion/restauracion: `CoverDestructionService.luau`, `RestoreQueue.luau`, `MineService.server.luau`.
 

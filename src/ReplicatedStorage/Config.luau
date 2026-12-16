@@ -11,7 +11,7 @@
 
 local Config = {}
 
-Config.Version = "0.25.1"
+Config.Version = "0.26.0"
 
 
 ----------------------------------------------------------------------
@@ -242,6 +242,37 @@ Config.Role = {
 	AnnounceDuration = 4,
 }
 
+
+----------------------------------------------------------------------
+-- PUNTOS
+----------------------------------------------------------------------
+-- Los suma solo el servidor (ScoreService). Morir no resta.
+Config.Score = {
+	MinPlayers = 2, -- con menos jugadores no se ganan puntos
+	CheckInterval = 0.2, -- cada cuanto se mide el avance (segundos)
+
+	-- Corredor
+	StepLength = 100, -- studs de cada tramo
+	StepPoints = 10, -- por tramo alcanzado, una vez por vida
+	ReliefPoints = 100, -- tocar al francotirador y quitarle el puesto
+	EmptyPostPoints = 25, -- ocupar el puesto vacio
+
+	-- Francotirador: KillPoints + KillPointsPerStep por cada tramo que
+	-- llevaba avanzado la victima (de 5 a 30).
+	KillPoints = 5,
+	KillPointsPerStep = 5,
+	MineKillBonus = 10, -- extra si la elimino detonando una mina
+	-- Eliminaciones seguidas sin perder el puesto.
+	Streaks = {
+		{ Kills = 3, Points = 15 },
+		{ Kills = 5, Points = 30 },
+		{ Kills = 10, Points = 75 },
+	},
+
+	-- Aviso en pantalla
+	NoticeDuration = 2.5, -- segundos que dura cada "+10 ..."
+	MaxNotices = 4, -- avisos a la vez; el mas viejo deja sitio
+}
 
 
 ----------------------------------------------------------------------

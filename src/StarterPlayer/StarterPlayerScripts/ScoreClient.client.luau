@@ -1,0 +1,166 @@
+--[[
+	ScoreClient.client.luau
+	LocalScript que debe vivir en StarterPlayerScripts.
+
+	Muestra los puntos del jugador y un aviso corto cada vez que gana
+	("+100  RELEVO"). Solo dibuja: el servidor (ScoreService) decide y suma.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local score = Config.Score
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local GOLD = Color3.fromRGB(255, 214, 110)
+local FADE_TIME = 0.35
+
+
+----------------------------------------------------------------------
+-- Interfaz
+----------------------------------------------------------------------
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "ScoreHUD"
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
+-- Por encima de la mira (SniperHUD usa 10): el francotirador la lleva
+-- siempre puesta y tambien necesita ver sus puntos.
+screenGui.DisplayOrder = 11
+screenGui.Parent = playerGui
+
+local function newLabel(parent, name, textSize, color, font)
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.BackgroundTransparency = 1
+	label.Text = ""
+	label.TextSize = textSize
+	label.TextColor3 = color
+	label.Font = font
+	label.TextStrokeColor3 = Color3.new(0, 0, 0)
+	label.TextStrokeTransparency = 0.4
+	label.Parent = parent
+	return label
+end
+
+-- A media altura en el borde izquierdo: arriba va el chat de Roblox y
+-- abajo el joystick tactil.
+local panel = Instance.new("Frame")
+panel.Name = "Puntos"
+panel.AnchorPoint = Vector2.new(0, 0.5)
+panel.Position = UDim2.new(0, 16, 0.5, 0)
+panel.Size = UDim2.fromOffset(130, 56)
+panel.BackgroundColor3 = Color3.fromRGB(10, 12, 16)
+panel.BackgroundTransparency = 0.3
+panel.BorderSizePixel = 0
+panel.Parent = screenGui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 10)
+corner.Parent = panel
+
+local titleLabel = newLabel(panel, "Titulo", 12, GOLD, Enum.Font.GothamBold)
+titleLabel.Text = "PUNTOS"
+titleLabel.Size = UDim2.new(1, -20, 0, 16)
+titleLabel.Position = UDim2.fromOffset(10, 6)
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local pointsLabel = newLabel(panel, "Valor", 26, Color3.new(1, 1, 1), Enum.Font.GothamBold)
+pointsLabel.Text = "0"
+pointsLabel.Size = UDim2.new(1, -20, 0, 28)
+pointsLabel.Position = UDim2.fromOffset(10, 22)
+pointsLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Explica por que no suben los puntos cuando no hay nadie mas.
+local aloneLabel = newLabel(panel, "FaltanRivales", 12, Color3.fromRGB(225, 225, 225), Enum.Font.Gotham)
+aloneLabel.Text = "Espera a un rival para sumar"
+aloneLabel.Size = UDim2.fromOffset(200, 16)
+aloneLabel.Position = UDim2.new(0, 2, 1, 4)
+aloneLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Avisos: centrados, debajo de los textos de rol y de mira.
+local noticeList = Instance.new("Frame")
+noticeList.Name = "Avisos"
+noticeList.AnchorPoint = Vector2.new(0.5, 0)
+noticeList.Position = UDim2.new(0.5, 0, 0, 92)
+noticeList.Size = UDim2.fromOffset(420, 120)
+noticeList.BackgroundTransparency = 1
+noticeList.Parent = screenGui
+
+local layout = Instance.new("UIListLayout")
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+layout.Padding = UDim.new(0, 2)
+layout.Parent = noticeList
+
+
+----------------------------------------------------------------------
+-- Avisos de puntos
+----------------------------------------------------------------------
+local noticeCounter = 0
+local activeNotices = {}
+
+local function removeNotice(label)
+	local index = table.find(activeNotices, label)
+	if index then
+		table.remove(activeNotices, index)
+	end
+	label:Destroy()
+end
+
+local function showNotice(amount, text)
+	if #activeNotices >= score.MaxNotices then
+		removeNotice(activeNotices[1])
+	end
+
+	noticeCounter += 1
+	local label = newLabel(noticeList, "Aviso", 20, GOLD, Enum.Font.GothamBold)
+	label.LayoutOrder = noticeCounter
+	label.Size = UDim2.new(1, 0, 0, 26)
+	label.Text = string.format("+%d  %s", amount, text)
+	table.insert(activeNotices, label)
+
+	task.delay(score.NoticeDuration - FADE_TIME, function()
+		if not label.Parent then
+			return
+		end
+		TweenService:Create(label, TweenInfo.new(FADE_TIME), {
+			TextTransparency = 1,
+			TextStrokeTransparency = 1,
+		}):Play()
+		task.wait(FADE_TIME)
+		if label.Parent then
+			removeNotice(label)
+		end
+	end)
+end
+
+
+----------------------------------------------------------------------
+-- Conexiones
+----------------------------------------------------------------------
+local function updateAlone()
+	aloneLabel.Visible = #Players:GetPlayers() < score.MinPlayers
+end
+
+Players.PlayerAdded:Connect(updateAlone)
+Players.PlayerRemoving:Connect(function()
+	-- El jugador que sale aun cuenta durante este evento.
+	task.defer(updateAlone)
+end)
+updateAlone()
+
+local remotes = ReplicatedStorage:WaitForChild("SniperRemotes")
+remotes:WaitForChild("ScoreNotice").OnClientEvent:Connect(showNotice)
+
+local points = player:WaitForChild("leaderstats"):WaitForChild("Puntos")
+local function updatePoints()
+	pointsLabel.Text = tostring(points.Value)
+end
+points.Changed:Connect(updatePoints)
+updatePoints()
+
+print("[ScoreClient] Marcador listo (v" .. Config.Version .. ").")

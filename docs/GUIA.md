@@ -1,4 +1,4 @@
-﻿# Guia extendida - Francotirador
+# Guia extendida - Francotirador
 
 Este documento amplia el README. El comportamiento real se define en `src/ReplicatedStorage/Config.luau` y los scripts de `src/`.
 
@@ -42,6 +42,13 @@ Este documento amplia el README. El comportamiento real se define en `src/Replic
 - `Config.Role.AfkTimeout`/`AfkWarning`: perder el puesto por no disparar (0 = desactivado).
 - `Config.Combat.RespawnInvulnerability`: escudo al aparecer (`SpawnProtection.luau`).
 
+### Puntos
+- `Config.Score.MinPlayers`: jugadores necesarios para sumar (2).
+- `StepLength`/`StepPoints`: tramo de pista y sus puntos, una vez por vida. El ultimo tramo no paga: su premio es el puesto.
+- `ReliefPoints`/`EmptyPostPoints`: relevar al francotirador / ocupar el puesto vacio.
+- `KillPoints`/`KillPointsPerStep`/`MineKillBonus`/`Streaks`: eliminaciones; valen mas cuanto mas avanzo la victima.
+- `NoticeDuration`/`MaxNotices`: avisos en pantalla.
+
 ### Mapa / coberturas / minas
 - `Config.Map`: tamano pista, torre/plataforma (`Sniper`), coberturas (`Cover`).
 - `Config.Destruction`: dano por celda, etapas, colapso, escombros, presupuesto de particulas.
@@ -52,6 +59,7 @@ Este documento amplia el README. El comportamiento real se define en `src/Replic
 - `MapBuilder.luau`: construye mapa (pista, torre, zona captura, coberturas, etc.). `BuildMapOnStart.server.luau` lo invoca.
 - `RoleService.luau`: asigna/releva francotirador; llama API de `WeaponService` (`give/remove/resetWeapon/setPostVisible`). En cada relevo repara coberturas, minas, crateres y huecos.
 - `SpawnProtection.luau`: escudo al aparecer; rifle y minas lo consultan antes de danar.
+- `ScoreService.luau`: puntos, relevos y rachas en el servidor (`leaderstats`). `RoleService`, `WeaponService` y `MineService` le avisan. `ScoreClient.client.luau` solo los dibuja.
 - `WeaponService.server.luau`: crea Tool rifle, entrega/retira, valida disparos (raycast), aplica dano/destruccion, maneja laser/sonido y confinamiento/lock del francotirador.
 - `SniperClient.client.luau`: input, camara/mira, HUD, animacion de recarga, solicitud de disparo/laser al servidor.
 - `CoverDestructionService.luau` + `CoverDestructionClient.luau`: dano por celdas y efectos.
@@ -71,6 +79,7 @@ Este documento amplia el README. El comportamiento real se define en `src/Replic
 - **No dispara:** revisar Output/HUD (rechazos: sin-rifle, recargando, sin-balas, cadencia). Confirmar que el rifle esta equipado.
 - **Se sale de la torre / o no se puede mover:** revisar `Weapon.SniperLock.ConfineToTower/WalkSpeed/AnchorRoot` y que la plataforma coincida con `Config.Map.Sniper`.
 - **Cambie codigo pero no pasa nada en Studio:** regenerar+validar el place y abrir el `.rbxlx` nuevo (Studio cachea scripts).
+- **No suben los puntos:** hacen falta 2 jugadores (`Config.Score.MinPlayers`); en Studio, usar el modo Server & Clients.
 - **Check Luau falla:** suele ser forward-ref de `local function` o sintaxis; corregir antes de generar.
 
 ## 7) Convenciones

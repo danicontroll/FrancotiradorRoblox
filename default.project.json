@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "Francotirador",
   "tree": {
     "$className": "DataModel",
@@ -28,6 +28,9 @@
       "SpawnProtection": {
         "$path": "src/ServerScriptService/SpawnProtection.luau"
       },
+      "ScoreService": {
+        "$path": "src/ServerScriptService/ScoreService.luau"
+      },
       "WeaponService": {
         "$path": "src/ServerScriptService/WeaponService.server.luau"
       },
@@ -50,6 +53,9 @@
         },
         "CoverGrabClient": {
           "$path": "src/StarterPlayer/StarterPlayerScripts/CoverGrabClient.client.luau"
+        },
+        "ScoreClient": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/ScoreClient.client.luau"
         }
       }
     },

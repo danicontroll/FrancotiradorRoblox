@@ -29,6 +29,7 @@ local mineConfig = Config.Mine
 local CoverDestruction = require(script.Parent:WaitForChild("CoverDestructionService"))
 local RestoreQueue = require(script.Parent:WaitForChild("RestoreQueue"))
 local SpawnProtection = require(script.Parent:WaitForChild("SpawnProtection"))
+local ScoreService = require(script.Parent:WaitForChild("ScoreService"))
 
 local MAP_NAME = "FrancotiradorMapa"
 
@@ -620,11 +621,14 @@ local function openFloorHole(position)
 end
 
 
-local function armMine(mine, now, fuseTime)
+-- owner es el francotirador que la detono de un disparo; nil si la activo
+-- la proximidad de alguien (nadie cobra esa muerte).
+local function armMine(mine, now, fuseTime, owner)
 	if not mine.active or mine.fusing then
 		return false
 	end
 	mine.fusing = true
+	mine.owner = owner
 	mine.fuseEnd = now + math.max(0, fuseTime or mineConfig.FuseTime)
 	mine.model:SetAttribute("Fusing", true)
 	return true
@@ -1123,7 +1127,7 @@ local function damageCovers(position)
 end
 
 
-local function damagePlayers(position)
+local function damagePlayers(position, owner)
 	local blast = mineConfig.BlastRadius
 	local lethal = math.min(mineConfig.LethalRadius, blast)
 	local span = math.max(0.01, blast - lethal)
@@ -1141,6 +1145,9 @@ local function damagePlayers(position)
 				else
 					local falloff = 1 - (distance - lethal) / span
 					humanoid:TakeDamage(math.max(1, mineConfig.BlastDamage * falloff))
+				end
+				if owner and humanoid.Health <= 0 then
+					ScoreService.addElimination(owner, player, true)
 				end
 			end
 		end
@@ -1212,7 +1219,7 @@ local function detonate(mine)
 	end
 
 	damageCovers(position)
-	damagePlayers(position)
+	damagePlayers(position, mine.owner)
 end
 
 
@@ -1228,7 +1235,7 @@ end
 -- El rifle llama a esta funcion al acertar una pieza de la mina.
 -- Devuelve true solo si la mina queda armada por el disparo; si ya
 -- estaba en mecha o reapareciendo, el disparo no la reinicia.
-hitSignal.OnInvoke = function(model)
+hitSignal.OnInvoke = function(model, shooter)
 	if typeof(model) ~= "Instance" then
 		return false
 	end
@@ -1237,7 +1244,7 @@ hitSignal.OnInvoke = function(model)
 	end
 	for _, mine in ipairs(mines) do
 		if mine.model == model then
-			return armMine(mine, os.clock(), mineConfig.ShotFuseTime)
+			return armMine(mine, os.clock(), mineConfig.ShotFuseTime, shooter)
 		end
 	end
 	return false
