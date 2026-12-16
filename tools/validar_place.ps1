@@ -44,7 +44,7 @@ $expected = @(
   @{ Name = "MineService";             Class = "Script";       Path = "src\ServerScriptService\MineService.server.luau" },
   @{ Name = "CoverGrabService";        Class = "Script";       Path = "src\ServerScriptService\CoverGrabService.server.luau" },
   @{ Name = "SniperClient";            Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\SniperClient.client.luau" },
-  @{ Name = "CoverDestructionClient";  Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\CoverDestructionClient.luau" },
+  @{ Name = "CoverDestructionClient";  Class = "ModuleScript"; Path = "src\StarterPlayer\StarterPlayerScripts\CoverDestructionClient.luau" },
   @{ Name = "CoverGrabClient";         Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\CoverGrabClient.client.luau" }
 )
 

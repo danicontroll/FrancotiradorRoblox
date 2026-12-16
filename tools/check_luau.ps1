@@ -7,7 +7,8 @@
       - Bloques (function/if/for/while/repeat ... end/until) equilibrados.
 
     No sustituye a Studio, pero atrapa el 90% de los errores de tipeo.
-    Tambien detecta llamadas a funciones locales declaradas mas abajo.
+    Tambien detecta llamadas a funciones locales declaradas mas abajo y
+    valores seguidos sin operador (comillas dobladas).
 
     Uso: powershell -ExecutionPolicy Bypass -File tools\check_luau.ps1
 #>
@@ -19,6 +20,8 @@ $files = Get-ChildItem -Path (Join-Path $root "src") -Recurse -Filter *.luau
 
 function Get-Tokens([string]$text) {
     $tokens = New-Object System.Collections.Generic.List[string]
+    # Linea de cada token, en el mismo orden que $tokens.
+    $script:tokenLines = New-Object System.Collections.Generic.List[int]
     $i = 0
     $n = $text.Length
     $line = 1
@@ -62,6 +65,7 @@ function Get-Tokens([string]$text) {
                 $line += ([regex]::Matches($text.Substring($i, $end + $close.Length - $i), "`n")).Count
                 $i = $end + $close.Length
                 $tokens.Add("<string>")
+                $script:tokenLines.Add($line)
                 continue
             }
         }
@@ -79,6 +83,7 @@ function Get-Tokens([string]$text) {
             }
             if (-not $closed) { throw "Cadena sin cerrar en linea $line" }
             $tokens.Add("<string>")
+            $script:tokenLines.Add($line)
             continue
         }
 
@@ -87,6 +92,7 @@ function Get-Tokens([string]$text) {
             $start = $i
             while ($i -lt $n -and ([char]::IsLetterOrDigit($text[$i]) -or $text[$i] -eq "_")) { $i++ }
             $tokens.Add($text.Substring($start, $i - $start))
+            $script:tokenLines.Add($line)
             continue
         }
 
@@ -94,10 +100,12 @@ function Get-Tokens([string]$text) {
         if ([char]::IsDigit($c)) {
             while ($i -lt $n -and ([char]::IsLetterOrDigit($text[$i]) -or $text[$i] -eq "." -or $text[$i] -eq "_")) { $i++ }
             $tokens.Add("<number>")
+            $script:tokenLines.Add($line)
             continue
         }
 
         $tokens.Add([string]$c)
+        $script:tokenLines.Add($line)
         $i++
     }
 
@@ -180,6 +188,21 @@ foreach ($file in $files) {
         }
 
         $previous = $token
+    }
+
+    # Un texto o numero seguido de otro valor en la misma linea es un error
+    # de sintaxis (por ejemplo, comillas dobladas: ""Model"").
+    if (-not $problem) {
+        for ($vi = 0; $vi -lt $tokens.Count - 1; $vi++) {
+            if ($tokens[$vi] -ne "<string>" -and $tokens[$vi] -ne "<number>") { continue }
+            if ($script:tokenLines[$vi] -ne $script:tokenLines[$vi + 1]) { continue }
+            $following = $tokens[$vi + 1]
+            if ($following -match '^(<string>|<number>|[A-Za-z_]\w*)$' -and
+                $following -cnotmatch '^(and|or|then|do|end|else|elseif|until)$') {
+                $problem = "falta un operador o sobra una comilla en la linea {0}, antes de '{1}'" -f $script:tokenLines[$vi], $following
+                break
+            }
+        }
     }
 
     if (-not $problem) {

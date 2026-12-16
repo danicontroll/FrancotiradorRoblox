@@ -99,18 +99,20 @@ local function getPlayerFromHit(hit)
 		return nil
 	end
 
-	local character = hit:FindFirstAncestorOfClass(""Model"")
+	local character = hit:FindFirstAncestorOfClass("Model")
 	if not character then
 		return nil
 	end
 
-	local humanoid = character:FindFirstChildOfClass(""Humanoid"")
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if not humanoid or humanoid.Health <= 0 then
 		return nil
 	end
 
 	return Players:GetPlayerFromCharacter(character)
 end
+
+
 -- Entrega el puesto a un jugador concreto. La usan el reclamo normal y la API forceSniper (pruebas/futuro sistema de rondas).
 local function bindSniperReliefTouches(player)
 	for _, conn in ipairs(sniperTouchConnections) do
@@ -281,27 +283,6 @@ local function tryClaimFromOverlap()
 	end
 end
 
-
-----------------------------------------------------------------------
--- Deteccion del jugador que toca la zona
-----------------------------------------------------------------------
-local function getPlayerFromHit(hit)
-	if not hit then
-		return nil
-	end
-
-	local character = hit:FindFirstAncestorOfClass("Model")
-	if not character then
-		return nil
-	end
-
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 then
-		return nil
-	end
-
-	return Players:GetPlayerFromCharacter(character)
-end
 
 local function bindZone(zone)
 	if not zone or not zone:IsA("BasePart") or zoneConnections[zone] then

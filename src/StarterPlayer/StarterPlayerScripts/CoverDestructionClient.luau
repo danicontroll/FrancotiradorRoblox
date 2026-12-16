@@ -415,3 +415,7 @@ CoverImpact.OnClientEvent:Connect(function(payload)
 	end
 	handleImpact(payload)
 end)
+
+
+-- Un ModuleScript debe devolver un valor; SniperClient lo carga con require.
+return true

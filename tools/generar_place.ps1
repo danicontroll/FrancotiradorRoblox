@@ -86,7 +86,7 @@ foreach ($pair in @(
 [void]$sb.AppendLine('    <Item class="StarterPlayerScripts" referent="RBX_SPS">')
 [void]$sb.AppendLine('      <Properties><string name="Name">StarterPlayerScripts</string></Properties>')
 foreach ($pair in @(
-    @("LocalScript", "CoverDestructionClient", $fxSrc),
+    @("ModuleScript", "CoverDestructionClient", $fxSrc),
     @("LocalScript", "SniperClient", $clientSrc),
     @("LocalScript", "CoverGrabClient", $grabClientSrc)
 )) {
