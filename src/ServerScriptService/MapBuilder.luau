@@ -18,6 +18,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 local Workspace = game:GetService("Workspace")
+local Players = game:GetService("Players")
 
 local RestoreQueue = require(script.Parent:WaitForChild("RestoreQueue"))
 
@@ -606,9 +607,36 @@ function MapBuilder.restoreCover(id)
 end
 
 
--- Reinicio rapido de prueba: devuelve TODAS las coberturas a su copia
--- limpia y cancela cualquier restauracion pendiente. A diferencia de la
--- restauracion normal, ignora el agarre: es un reinicio forzado.
+-- Indica si algun personaje ocupa el sitio de una cobertura. Restaurarla
+-- ahi lo dejaria atrapado dentro o lo lanzaria por el aire.
+local function isOccupied(snapshot)
+	local margin = Vector3.new(1.5, 1.5, 1.5)
+	for _, player in ipairs(Players:GetPlayers()) do
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if root then
+			for _, cell in ipairs(snapshot:GetChildren()) do
+				if cell:IsA("BasePart") then
+					local offset = cell.CFrame:PointToObjectSpace(root.Position)
+					local limit = cell.Size * 0.5 + margin
+					if math.abs(offset.X) <= limit.X
+						and math.abs(offset.Y) <= limit.Y
+						and math.abs(offset.Z) <= limit.Z
+					then
+						return true
+					end
+				end
+			end
+		end
+	end
+	return false
+end
+
+
+-- Reparacion de la pista en cada relevo: devuelve las coberturas a su
+-- copia limpia y cancela su restauracion pendiente. Las que tienen un
+-- jugador encima se saltan y conservan su turno en la cola. A diferencia
+-- de la restauracion normal, ignora el agarre: es un reinicio forzado.
 function MapBuilder.resetCovers()
 	local root = Workspace:FindFirstChild(MAP_NAME)
 	local covers = root and root:FindFirstChild("Coberturas")
@@ -618,6 +646,9 @@ function MapBuilder.resetCovers()
 
 	local restored = 0
 	for id, snapshot in pairs(coverSnapshots) do
+		if isOccupied(snapshot) then
+			continue
+		end
 		RestoreQueue.cancel("cover:" .. id)
 
 		for _, item in ipairs(covers:GetChildren()) do

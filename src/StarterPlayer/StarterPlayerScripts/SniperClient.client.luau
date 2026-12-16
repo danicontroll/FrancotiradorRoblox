@@ -15,6 +15,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local ContentProvider = game:GetService("ContentProvider")
+local StarterGui = game:GetService("StarterGui")
+
+-- El rifle es el unico objeto y se equipa solo. Con la barra de objetos
+-- activa, la tecla 1 lo guardaria (sacando al francotirador de la mira) en
+-- vez de cambiar de mira.
+StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -1364,6 +1370,85 @@ end
 
 
 ----------------------------------------------------------------------
+-- Muros de la torre (solo para el francotirador)
+----------------------------------------------------------------------
+-- Viven en este cliente: los corredores no chocan con ellos y los rayos del
+-- servidor no los ven. La cara interior coincide con el limite que aplica
+-- WeaponService, asi el personaje se detiene antes de que lo recoloquen.
+local towerWalls = nil
+
+local function removeTowerWalls()
+	if towerWalls then
+		towerWalls:Destroy()
+		towerWalls = nil
+	end
+end
+
+local function buildTowerWalls()
+	removeTowerWalls()
+	local tower = mapConfig and mapConfig.Sniper
+	if not (scopeLocked and sniperLock.ConfineToTower == true and tower) then
+		return
+	end
+
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+
+	local topY = tower.PlatformHeight
+	local centerZ = mapConfig.TrackLength + tower.RampLength + tower.PlatformSize / 2
+	local half = tower.PlatformSize / 2 - (sniperLock.TowerPadding or 0)
+
+	-- Al tomar el puesto se puede estar justo en el borde: se entra un poco
+	-- para no quedar dentro de un muro.
+	local inner = half - 2
+	local position = root.Position
+	local y = position.Y
+	if y < topY then
+		y = topY + 3
+	end
+	local inside = Vector3.new(
+		math.clamp(position.X, -inner, inner),
+		y,
+		math.clamp(position.Z, centerZ - inner, centerZ + inner)
+	)
+	if inside ~= position then
+		root.CFrame = root.CFrame + (inside - position)
+	end
+
+	local height = sniperLock.WallHeight or 24
+	local thickness = sniperLock.WallThickness or 2
+	local length = (half + thickness) * 2
+	local distance = half + thickness / 2
+
+	towerWalls = Instance.new("Folder")
+	towerWalls.Name = "MurosTorreLocal"
+
+	local function wall(size, offsetX, offsetZ)
+		local part = Instance.new("Part")
+		part.Name = "MuroTorre"
+		part.Size = size
+		part.CFrame = CFrame.new(offsetX, topY + height / 2, centerZ + offsetZ)
+		part.Anchored = true
+		part.CanCollide = true
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Transparency = 1
+		part.Parent = towerWalls
+	end
+
+	wall(Vector3.new(thickness, height, length), -distance, 0)
+	wall(Vector3.new(thickness, height, length), distance, 0)
+	wall(Vector3.new(length, height, thickness), 0, -distance)
+	wall(Vector3.new(length, height, thickness), 0, distance)
+	towerWalls.Parent = workspace
+end
+
+
+----------------------------------------------------------------------
 -- Equipar / desequipar
 ----------------------------------------------------------------------
 local function onEquipped(tool)
@@ -1374,6 +1459,7 @@ local function onEquipped(tool)
 	-- Puesto fijo: entrar en la mira de inmediato. El movimiento se
 	-- aplica segun config: puede quedar fijo o limitado a la torre.
 	if scopeLocked then
+		buildTowerWalls()
 		setAim(true)
 		bindLockedCamera()
 		applyInitialAim()
@@ -1410,6 +1496,7 @@ local function onEquipped(tool)
 end
 
 local function onUnequipped(tool)
+	removeTowerWalls()
 	clearReloadAnimation(false)
 	if aiming then
 		setAim(false, true)
@@ -1570,6 +1657,7 @@ local function tryAutoEquip()
 end
 
 local function onCharacter(character)
+	removeTowerWalls()
 	setAim(false, true)
 	clearReloadAnimation(false)
 	equipped = false
@@ -1687,20 +1775,14 @@ if ShotResult then
 end
 
 local roleAnnounceToken = 0
-local function onRoleAssigned(data)
-	if typeof(data) ~= "table" or typeof(data.name) ~= "string" then
+local function showRoleText(text)
+	if typeof(text) ~= "string" then
 		return
 	end
-
 	roleAnnounceToken += 1
 	local token = roleAnnounceToken
 
-	if data.userId == player.UserId then
-		roleLabel.Text = "ERES EL FRANCOTIRADOR!"
-	else
-		roleLabel.Text = string.format("FRANCOTIRADOR: %s", data.name)
-	end
-
+	roleLabel.Text = text
 	roleLabel.Visible = true
 	local duration = (Config.Role and Config.Role.AnnounceDuration) or 4
 	task.delay(duration, function()
@@ -1710,26 +1792,36 @@ local function onRoleAssigned(data)
 	end)
 end
 
--- Este remote es opcional para los controles: si aun no existe, se
--- engancha cuando aparezca, pero el script NO se detiene esperandolo.
-local boundRoleEvent = nil
-local function bindRoleEvent(remote)
-	if not remote or remote == boundRoleEvent then
+local function onRoleAssigned(data)
+	if typeof(data) ~= "table" or typeof(data.name) ~= "string" then
 		return
 	end
-	if not remote:IsA("RemoteEvent") then
-		return
+	if data.userId == player.UserId then
+		showRoleText("ERES EL FRANCOTIRADOR!")
+	else
+		showRoleText(string.format("FRANCOTIRADOR: %s", data.name))
 	end
-	boundRoleEvent = remote
-	remote.OnClientEvent:Connect(onRoleAssigned)
 end
 
-bindRoleEvent(remotes:FindFirstChild("SniperAssigned"))
-remotes.ChildAdded:Connect(function(child)
-	if child.Name == "SniperAssigned" then
-		bindRoleEvent(child)
+-- Estos remotes son opcionales para los controles: si aun no existen, se
+-- enganchan cuando aparezcan, pero el script NO se detiene esperandolos.
+local roleHandlers = {
+	SniperAssigned = onRoleAssigned,
+	RoleNotice = showRoleText,
+}
+local function bindRoleEvent(remote)
+	local handler = roleHandlers[remote.Name]
+	if not handler or not remote:IsA("RemoteEvent") then
+		return
 	end
-end)
+	roleHandlers[remote.Name] = nil -- se engancha una sola vez
+	remote.OnClientEvent:Connect(handler)
+end
+
+remotes.ChildAdded:Connect(bindRoleEvent)
+for _, child in ipairs(remotes:GetChildren()) do
+	bindRoleEvent(child)
+end
 
 RunService.RenderStepped:Connect(function()
 	if not equipped then

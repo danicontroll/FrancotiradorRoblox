@@ -5,7 +5,7 @@ Este documento amplia el README. El comportamiento real se define en `src/Replic
 ## 1) Vision y reglas del prototipo
 - Objetivo corredor: recorrer la pista y llegar al puesto del francotirador.
 - Objetivo francotirador: impedir que lleguen.
-- Relevo: el primero que llega a la zona de captura toma el puesto y recibe el rifle; si ya hay francotirador, otro jugador puede tocarlo/llegar a la zona para relevar (segun config).
+- Relevo: con el puesto vacio, el primero que pisa la plataforma recibe el rifle; si ya hay francotirador, hay que tocarlo. El relevado vuelve a la salida.
 - Restriccion de francotirador: mientras tiene la franco queda en mira y confinado a la torre/plataforma (no puede pisar la pista principal). Puede disparar y recargar.
 - Servidor autoritativo: el cliente solo envia intencion (disparar/apuntar/arrastrar); el servidor valida y aplica.
 
@@ -35,10 +35,12 @@ Este documento amplia el README. El comportamiento real se define en `src/Replic
 - `Config.Weapon.Sound`: sonido de disparo 3D.
 
 ### Captura / rol
-- `Config.Capture.ClaimOnTouch`: reclamar puesto al entrar/tocar zona.
+- `Config.Capture.ClaimOnTouch`: tomar el puesto vacio al pisar la plataforma.
 - `Config.Capture.AllowReliefTouch`: permitir relevo tocando al francotirador.
-- `Config.Capture.ClaimRadius`/`ClaimVerticalTolerance`/`ClaimCheckInterval`: tolerancias de deteccion.
-- `Config.Role.RespawnRifleDelay`: devolver rifle al reaparecer (si sigue siendo francotirador).
+- `Config.Capture.ZoneMargin`/`ClaimVerticalTolerance`/`ClaimCheckInterval`: tolerancias de deteccion.
+- `Config.Role.TouchDistance`: distancia que cuenta como tocar. `ReliefGrace`: segundos sin relevo para el nuevo.
+- `Config.Role.AfkTimeout`/`AfkWarning`: perder el puesto por no disparar (0 = desactivado).
+- `Config.Combat.RespawnInvulnerability`: escudo al aparecer (`SpawnProtection.luau`).
 
 ### Mapa / coberturas / minas
 - `Config.Map`: tamano pista, torre/plataforma (`Sniper`), coberturas (`Cover`).
@@ -48,7 +50,8 @@ Este documento amplia el README. El comportamiento real se define en `src/Replic
 
 ## 4) Arquitectura (resumen)
 - `MapBuilder.luau`: construye mapa (pista, torre, zona captura, coberturas, etc.). `BuildMapOnStart.server.luau` lo invoca.
-- `RoleService.luau`: asigna/releva francotirador; llama API de `WeaponService` (`give/remove/setPostVisible`).
+- `RoleService.luau`: asigna/releva francotirador; llama API de `WeaponService` (`give/remove/resetWeapon/setPostVisible`). En cada relevo repara coberturas, minas, crateres y huecos.
+- `SpawnProtection.luau`: escudo al aparecer; rifle y minas lo consultan antes de danar.
 - `WeaponService.server.luau`: crea Tool rifle, entrega/retira, valida disparos (raycast), aplica dano/destruccion, maneja laser/sonido y confinamiento/lock del francotirador.
 - `SniperClient.client.luau`: input, camara/mira, HUD, animacion de recarga, solicitud de disparo/laser al servidor.
 - `CoverDestructionService.luau` + `CoverDestructionClient.luau`: dano por celdas y efectos.
@@ -74,4 +77,4 @@ Este documento amplia el README. El comportamiento real se define en `src/Replic
 - Nombres/valores de gameplay en `Config`.
 - Sin dependencias externas; scripts Lua/Luau planos en `src/`.
 - Mantener ASCII en docs/scripts de herramientas cuando sea posible (evita mojibake en tooling Windows).
-- No hay git en este proyecto; conservar cambios con cuidado.
+- El proyecto usa git (rama `main`). `build/` no se versiona: se regenera con `tools/generar_place.ps1`.

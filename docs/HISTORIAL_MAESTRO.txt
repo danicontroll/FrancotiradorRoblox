@@ -637,3 +637,11 @@
 - Se mantiene: ForceScope=true (no salir de mira), KeepRifleVisible=true (rifle/recarga visibles), InitialAimToTrack=true con LockAimToTrack=false (apunta a pista y luego se mueve con raton), GiveOnSpawn=false, Capture.ClaimOnTouch=true, Capture.AllowReliefTouch=true.
 - Sin cambios de logica de disparo (WeaponService.onFire sigue siendo autoritativo y no depende de SniperLock). La restriccion de pista es por confinamiento de plataforma (servidor) sobre Config.Map.Sniper.
 - Estado: check/generar/validar pendientes en esta sesion antes de entregar.
+
+## v0.25.0 - relevo por contacto, torre cerrada y proteccion de salida (2026-12-16)
+- v0.24.3 (fase 0): RoleService no cargaba por un error de sintaxis (comillas dobladas) y nadie recibia la franco. check_luau.ps1 detecta ahora ese error. CoverDestructionClient se genera como ModuleScript.
+- Relevo (D-02): solo tocando al francotirador (Role.TouchDistance=6) sobre la plataforma. El anterior reaparece en la salida sin rifle; el nuevo recibe cargador lleno y ReliefGrace=3 s. En cada relevo se reparan coberturas, minas, crateres y huecos.
+- Puesto libre si el francotirador muere, sale o pasa AfkTimeout=45 s sin disparar habiendo rivales (aviso AfkWarning=10 s antes).
+- Torre: muros invisibles solo en el cliente del francotirador; el servidor mantiene su limite. La barra de objetos se oculta para que la tecla 1 no guarde el rifle.
+- Proteccion (D-05): SpawnProtection.luau pone un escudo de 5 s al aparecer; rifle y minas lo respetan.
+- Detalle y siguientes fases: docs/PLAN_v0.25.md. Estado: check/generar/validar OK; Play-test pendiente.

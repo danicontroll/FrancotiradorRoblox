@@ -25,6 +25,9 @@
       "RoleService": {
         "$path": "src/ServerScriptService/RoleService.luau"
       },
+      "SpawnProtection": {
+        "$path": "src/ServerScriptService/SpawnProtection.luau"
+      },
       "WeaponService": {
         "$path": "src/ServerScriptService/WeaponService.server.luau"
       },

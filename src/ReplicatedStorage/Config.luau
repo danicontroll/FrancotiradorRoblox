@@ -11,7 +11,7 @@
 
 local Config = {}
 
-Config.Version = "0.24.3"
+Config.Version = "0.25.0"
 
 
 ----------------------------------------------------------------------
@@ -211,34 +211,31 @@ Config.Runner = {
 ----------------------------------------------------------------------
 -- CAPTURA (P-04)
 ----------------------------------------------------------------------
--- La zona de captura es toda la huella de la plataforma: asi el
--- francotirador no puede esconderse en un borde sin ser capturado.
+-- La zona es la huella de la plataforma. Pisarla solo da el puesto si esta
+-- vacio; si hay francotirador, hay que tocarlo (Config.Role.TouchDistance).
 Config.Capture = {
-	InvulnerabilityAllowsCapture = true, -- P-04: el escudo no impide capturar
-	-- D-10: al tocar la zona de captura se reclama el puesto vacio.
-	ClaimOnTouch = true,
-	-- Permite relevo: si ya hay francotirador, otro jugador que llegue a
-	-- la zona/plataforma le quita el puesto y pasa a ser francotirador.
-	AllowReliefTouch = true,
-	-- Respaldo de D-10: cada cierto tiempo se comprueba si algun jugador
-	-- esta dentro de la zona. Asi el puesto se toma aunque falle el
-	-- evento Touched o el tag CaptureZone.
-	ClaimCheckInterval = 0.25,
-	-- La zona es la huella exacta de la plataforma. Este radio extra
-	-- permite reclamar al llegar a la parte alta de la rampa, sin exigir
-	-- pisar el pixel exacto del borde.
-	ClaimRadius = 22,
-	ClaimVerticalTolerance = 14,
+	ClaimOnTouch = true, -- D-10: pisar la plataforma toma el puesto vacio
+	AllowReliefTouch = true, -- D-02: tocar al francotirador le quita el puesto
+	ClaimCheckInterval = 0.1, -- cada cuanto comprueba el servidor (segundos)
+	ZoneMargin = 0, -- studs extra alrededor de la plataforma
+	ClaimVerticalTolerance = 4, -- studs extra por encima y por debajo
 }
 
 
 ----------------------------------------------------------------------
--- PUESTO DEL FRANCOTIRADOR (D-10)
+-- PUESTO DEL FRANCOTIRADOR (D-10) Y RELEVO (D-02)
 ----------------------------------------------------------------------
 Config.Role = {
-	-- Espera a que el personaje y la mochila existan tras reaparecer
-	-- antes de devolverle el rifle al francotirador.
-	RespawnRifleDelay = 0.35,
+	-- Distancia entre los dos personajes que cuenta como "tocar". Se mide
+	-- entre sus centros: 6 studs equivale a estar a un paso.
+	TouchDistance = 6,
+	-- Segundos en los que el nuevo francotirador no puede ser relevado.
+	-- Evita cambios dobles si llegan varios corredores juntos.
+	ReliefGrace = 3,
+	-- Segundos sin disparar (habiendo rivales) para perder el puesto, y con
+	-- cuanta antelacion se avisa. AfkTimeout = 0 lo desactiva.
+	AfkTimeout = 45,
+	AfkWarning = 10,
 
 	-- Segundos que se muestra el aviso "FRANCOTIRADOR: [nombre]".
 	AnnounceDuration = 4,
@@ -342,6 +339,11 @@ Config.Weapon = {
 		ConfineToTower = true,
 		TowerPadding = 1.2, -- margen interior para no quedar clavado en borde
 		TowerMinYDrop = 10, -- si cae por debajo de la plataforma, se repone
+		-- Muros invisibles que solo existen en el cliente del francotirador:
+		-- lo frenan en el borde sin tirones. El servidor sigue limitando la
+		-- posicion como seguridad.
+		WallHeight = 24,
+		WallThickness = 2,
 		ReapplyInterval = 0.1, -- revision frecuente para que no se escape
 	},
 

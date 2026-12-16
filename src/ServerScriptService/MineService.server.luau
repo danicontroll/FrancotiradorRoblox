@@ -28,6 +28,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local mineConfig = Config.Mine
 local CoverDestruction = require(script.Parent:WaitForChild("CoverDestructionService"))
 local RestoreQueue = require(script.Parent:WaitForChild("RestoreQueue"))
+local SpawnProtection = require(script.Parent:WaitForChild("SpawnProtection"))
 
 local MAP_NAME = "FrancotiradorMapa"
 
@@ -1131,7 +1132,8 @@ local function damagePlayers(position)
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local root = getRoot(player)
-		if root and humanoid and humanoid.Health > 0 then
+		if root and humanoid and humanoid.Health > 0
+			and not SpawnProtection.isProtected(character) then
 			local distance = (root.Position - position).Magnitude
 			if distance <= blast then
 				if distance <= lethal then
@@ -1283,9 +1285,9 @@ local function start()
 end
 
 
--- Reinicio rapido de prueba: cancela las reapariciones pendientes y
--- devuelve todas las minas a su sitio al instante. Devuelve cuantas
--- reactivo. Se invoca por el BindableFunction MineReset.
+-- Reparacion de la pista en cada relevo: cancela las reapariciones
+-- pendientes, borra crateres y huecos y devuelve las minas a su sitio.
+-- Devuelve cuantas reactivo. RoleService lo invoca por MineReset.
 local function respawnAllMines()
 	if not started or not folder or not folder.Parent then
 		return 0
@@ -1296,11 +1298,18 @@ local function respawnAllMines()
 	table.clear(explosionCountsByPos)
 	table.clear(holesByPos)
 
-	local count = 0
 	for _, mine in ipairs(mines) do
 		RestoreQueue.cancel("mine:" .. tostring(mine.index))
-
 		moveMine(mine, mine.spawnPosition)
+	end
+
+	local count = 0
+	for _, mine in ipairs(mines) do
+		-- Si hay un corredor o una cobertura en su sitio, la mina explotaria
+		-- al instante: se busca otra posicion libre.
+		if not isClear(mine.position.X, mine.position.Z, mine) then
+			moveMine(mine, findRandomMinePosition(mine) or mine.spawnPosition)
+		end
 
 		mine.active = true
 		mine.fusing = false

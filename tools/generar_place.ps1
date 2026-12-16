@@ -25,6 +25,7 @@ $buildSrc  = Read-Src "src\ServerScriptService\BuildMapOnStart.server.luau"
 $restoreSrc = Read-Src "src\ServerScriptService\RestoreQueue.luau"
 $destructSrc = Read-Src "src\ServerScriptService\CoverDestructionService.luau"
 $roleSrc   = Read-Src "src\ServerScriptService\RoleService.luau"
+$protectSrc = Read-Src "src\ServerScriptService\SpawnProtection.luau"
 $weaponSrc = Read-Src "src\ServerScriptService\WeaponService.server.luau"
 $mineSrc   = Read-Src "src\ServerScriptService\MineService.server.luau"
 $grabSrc   = Read-Src "src\ServerScriptService\CoverGrabService.server.luau"
@@ -71,6 +72,7 @@ foreach ($pair in @(
     @("Script", "BuildMapOnStart", $buildSrc),
     @("ModuleScript", "CoverDestructionService", $destructSrc),
     @("ModuleScript", "RoleService", $roleSrc),
+    @("ModuleScript", "SpawnProtection", $protectSrc),
     @("Script", "WeaponService", $weaponSrc),
     @("Script", "MineService", $mineSrc),
     @("Script", "CoverGrabService", $grabSrc)

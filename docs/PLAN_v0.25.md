@@ -1,7 +1,8 @@
 # Plan v0.25 - Torre, puntos, marcador y explosiones
 
-Estado: PROPUESTA. Nada de esto esta implementado.
+Estado: fases 0 y 1 implementadas en v0.25.0 (pendiente Play-test en Studio). Fases 2 a 5 sin empezar.
 Base revisada: v0.24.2. Revision hecha leyendo el codigo, sin Play-test en Studio.
+Las referencias archivo:linea de la seccion 1 son de v0.24.2.
 Todos los numeros van a `Config.luau` y son puntos de partida para probar.
 
 ## 1) Problemas encontrados en el codigo actual
@@ -81,7 +82,7 @@ Listo cuando: con 1 jugador, llegar arriba entrega la franco y Output no muestra
 
 ### Fase 1 - Torre y relevo
 1. `Config.Role`: `TouchDistance`, `ReliefGrace`, `AfkTimeout`.
-2. `RoleService`: una sola funcion `tryRelief` que usan tanto `Touched` como la revision periodica.
+2. `RoleService`: una sola revision por posicion cada 0.1 s para tomar el puesto y relevar (sin `Touched`).
 3. Al relevar: quitar franco, `LoadCharacterAsync` del anterior (lo lleva a la salida y limpia camara y mira) y cargador lleno para el nuevo.
 4. Si el francotirador muere o esta AFK: liberar el puesto en vez de devolverlo a la torre.
 5. Muros invisibles en el borde de la plataforma, creados solo en el cliente del francotirador, para que no haya tirones. El limite del servidor se mantiene como seguridad.

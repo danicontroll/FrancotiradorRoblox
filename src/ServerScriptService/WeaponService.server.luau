@@ -25,6 +25,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local CoverDestruction = require(script.Parent:WaitForChild("CoverDestructionService"))
+local SpawnProtection = require(script.Parent:WaitForChild("SpawnProtection"))
 
 local combat = Config.Combat
 local weapon = Config.Weapon
@@ -831,6 +832,12 @@ local function giveSniperRifle(player)
 	return true
 end
 
+-- Cargador lleno y sin recarga pendiente para quien toma el puesto.
+local function resetWeapon(player)
+	states[player] = newState()
+	sendState(player, states[player])
+end
+
 
 ----------------------------------------------------------------------
 -- Recarga
@@ -952,6 +959,9 @@ local function onFire(player, targetPoint)
 	state.lastShot = now
 	state.ammo -= 1
 	ShotResult:FireClient(player, { ok = true, ammo = state.ammo })
+	if RoleService then
+		RoleService.notifyShot(player)
+	end
 
 	local head = character:FindFirstChild("Head")
 	local origin = head and head.Position or (character:GetPivot().Position + Vector3.new(0, 1.5, 0))
@@ -995,7 +1005,11 @@ local function onFire(player, targetPoint)
 	spawnFlash(muzzle, weapon.MuzzleFlash.Color, weapon.MuzzleFlash.Size, weapon.MuzzleFlash.Lifetime)
 	playShotSound(tool)
 
-	if hitHumanoid and hitHumanoid.Health > 0 and hitHumanoid ~= humanoid then
+	if hitHumanoid and SpawnProtection.isProtected(hitHumanoid.Parent) then
+		-- Recien aparecido (D-05): el escudo detiene la bala.
+		HitEvent:FireClient(player, false)
+		spawnFlash(hitPosition, Color3.fromRGB(110, 180, 255), 1.6, 0.18)
+	elseif hitHumanoid and hitHumanoid.Health > 0 and hitHumanoid ~= humanoid then
 		if combat.OneShotKill then
 			hitHumanoid.Health = 0
 		else
@@ -1203,8 +1217,9 @@ local function onCharacterAdded(player, character)
 	states[player] = newState()
 	sendState(player, states[player])
 
-	local isSniper = RoleService and RoleService.getSniper() == player
-	if weapon.Testing.GiveOnSpawn or isSniper then
+	-- Reaparecer nunca devuelve el puesto: el francotirador que muere lo
+	-- pierde (RoleService). Solo se entrega aqui el rifle de prueba.
+	if weapon.Testing.GiveOnSpawn then
 		task.wait(0.35)
 		if player.Character == character then
 			giveSniperRifle(player)
@@ -1249,6 +1264,7 @@ if RoleService then
 	RoleService.start({
 		giveSniperRifle = giveSniperRifle,
 		removeSniperRifle = removeSniperRifle,
+		resetWeapon = resetWeapon,
 		setPostVisible = setPostVisible,
 	})
 end

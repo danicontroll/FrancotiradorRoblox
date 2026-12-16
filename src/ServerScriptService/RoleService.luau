@@ -2,28 +2,30 @@
 	RoleService.luau
 	ModuleScript (servidor) que debe vivir en ServerScriptService.
 
-	Implementa D-10: cuando el puesto esta vacio, el PRIMER jugador que
-	entra en la zona de captura se convierte en el francotirador y recibe
-	el unico rifle. Funciona tambien con un solo jugador.
+	Decide quien es el francotirador (D-10 y D-02):
+	  - Puesto vacio: lo toma el primero que pisa la plataforma.
+	  - Puesto ocupado: solo cambia de manos si otro jugador TOCA al
+	    francotirador (distancia <= Config.Role.TouchDistance) dentro de la
+	    plataforma. Llegar arriba no basta.
+	  - Tras un relevo, el anterior reaparece en la salida sin rifle, el
+	    nuevo recibe el cargador lleno y la pista se repara.
+	  - El nuevo francotirador no puede ser relevado durante ReliefGrace.
+	  - Si el francotirador muere, sale del servidor o no dispara en
+	    AfkTimeout segundos habiendo rivales, el puesto queda libre.
 
-	Reglas de esta version:
-	  - El puesto se toma al tocar la zona de captura (toda la plataforma).
-	  - Mientras haya francotirador, nadie mas puede reclamar el puesto.
-	  - Si el francotirador sale del servidor, el puesto queda libre.
-	  - Si el francotirador reaparece, recupera su rifle automaticamente.
-
-	El cliente NO puede pedir el puesto: solo recibe el aviso para mostrar
-	el nombre del nuevo francotirador. El relevo (D-02) y las rondas
-	llegaran en la siguiente etapa.
-
+	Todo se comprueba por posicion en un unico bucle del servidor. No se usa
+	Touched: es poco fiable con personajes y daria dos caminos que mantener.
+	El cliente NO puede pedir el puesto: solo recibe avisos.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local CollectionService = game:GetService("CollectionService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local MapBuilder = require(script.Parent:WaitForChild("MapBuilder"))
+local CoverDestruction = require(script.Parent:WaitForChild("CoverDestructionService"))
+
 local capture = Config.Capture
 local role = Config.Role
 
@@ -31,17 +33,22 @@ local REMOTES_NAME = "SniperRemotes"
 
 local RoleService = {}
 
-local sniper = nil
 local api = nil
 local started = false
-local zoneConnections = {}
-local sniperCharacterConnection = nil
-local sniperTouchConnections = {}
-local assignPost
+
+local sniper = nil
+local graceUntil = 0
+local lastActivity = 0
+local afkWarned = false
+
+-- Personaje que debe volver a la salida. Mientras siga en pie (el nuevo
+-- tarda un instante en cargar) no puede reclamar el puesto: sin esto, el
+-- relevado lo recuperaria en la siguiente comprobacion.
+local exiled = {}
 
 
 ----------------------------------------------------------------------
--- Aviso a todos los clientes
+-- Avisos a los clientes
 ----------------------------------------------------------------------
 local remotes = ReplicatedStorage:FindFirstChild(REMOTES_NAME)
 if not remotes then
@@ -61,135 +68,130 @@ local function getRemote(name)
 end
 
 local RoleEvent = getRemote("SniperAssigned")
+local NoticeEvent = getRemote("RoleNotice")
 
 
 ----------------------------------------------------------------------
--- Estado del puesto
+-- Utilidades
 ----------------------------------------------------------------------
-local function clearSniperConnection()
-	if sniperCharacterConnection then
-		sniperCharacterConnection:Disconnect()
-		sniperCharacterConnection = nil
-	end
-	for _, conn in ipairs(sniperTouchConnections) do
-		conn:Disconnect()
-	end
-	table.clear(sniperTouchConnections)
-end
-
-local function releasePost()
-	clearSniperConnection()
-
-	local previous = sniper
-	sniper = nil
-
-	if api then
-		if previous then
-			api.removeSniperRifle(previous)
-		end
-		api.setPostVisible(true)
-	end
-end
-
-----------------------------------------------------------------------
--- Deteccion del jugador que toca la zona
-----------------------------------------------------------------------
-local function getPlayerFromHit(hit)
-	if not hit then
-		return nil
-	end
-
-	local character = hit:FindFirstAncestorOfClass("Model")
-	if not character then
-		return nil
-	end
-
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
+local function getAliveRoot(player)
+	local character = player and player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not humanoid or humanoid.Health <= 0 then
 		return nil
 	end
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return nil
+	end
+	return root
+end
 
-	return Players:GetPlayerFromCharacter(character)
+local function findZone()
+	local map = Workspace:FindFirstChild("FrancotiradorMapa")
+	local post = map and map:FindFirstChild("PuestoFrancotirador")
+	local zone = post and post:FindFirstChild("ZonaCaptura")
+	if zone and zone:IsA("BasePart") then
+		return zone
+	end
+	return nil
+end
+
+local function isInsideZone(zone, root)
+	local offset = zone.CFrame:PointToObjectSpace(root.Position)
+	local half = zone.Size * 0.5
+	local margin = capture.ZoneMargin or 0
+	return math.abs(offset.X) <= half.X + margin
+		and math.abs(offset.Z) <= half.Z + margin
+		and math.abs(offset.Y) <= half.Y + (capture.ClaimVerticalTolerance or 4)
+end
+
+-- Root del jugador si puede tomar el puesto en este momento.
+local function getCandidateRoot(player, zone)
+	if exiled[player] and exiled[player] == player.Character then
+		return nil
+	end
+	local root = getAliveRoot(player)
+	if root and isInsideZone(zone, root) then
+		return root
+	end
+	return nil
+end
+
+local function hasRivals()
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player ~= sniper and getAliveRoot(player) then
+			return true
+		end
+	end
+	return false
 end
 
 
--- Entrega el puesto a un jugador concreto. La usan el reclamo normal y la API forceSniper (pruebas/futuro sistema de rondas).
-local function bindSniperReliefTouches(player)
-	for _, conn in ipairs(sniperTouchConnections) do
-		conn:Disconnect()
-	end
-	table.clear(sniperTouchConnections)
+----------------------------------------------------------------------
+-- Cambios de puesto
+----------------------------------------------------------------------
+local function sendToStart(player)
+	local character = player.Character
+	exiled[player] = character
 
-	local function hookCharacter(character)
-		for _, conn in ipairs(sniperTouchConnections) do
-			conn:Disconnect()
-		end
-		table.clear(sniperTouchConnections)
-		if not character then
-			return
-		end
-
-		local function onHit(hit)
-			if not capture.ClaimOnTouch or capture.AllowReliefTouch == false then
-				return
-			end
-			if not api or not started or sniper ~= player then
-				return
-			end
-			local other = getPlayerFromHit(hit)
-			if other and other ~= player then
-				assignPost(other)
+	task.spawn(function()
+		-- Un personaje nuevo aparece en la salida con la camara, la mira y
+		-- la velocidad normales: no hay que deshacer el estado a mano.
+		local ok, err = pcall(function()
+			player:LoadCharacterAsync()
+		end)
+		if not ok and player.Parent then
+			warn("[RoleService] No se pudo recargar a " .. player.Name .. ": " .. tostring(err))
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			if humanoid then
+				humanoid.Health = 0
 			end
 		end
-
-		for _, desc in ipairs(character:GetDescendants()) do
-			if desc:IsA("BasePart") then
-				table.insert(sniperTouchConnections, desc.Touched:Connect(onHit))
-			end
-		end
-		table.insert(sniperTouchConnections, character.DescendantAdded:Connect(function(desc)
-			if desc:IsA("BasePart") then
-				table.insert(sniperTouchConnections, desc.Touched:Connect(onHit))
-			end
-		end))
-	end
-
-	hookCharacter(player.Character)
+	end)
 end
 
-assignPost = function(player)
-	if not api or not started then
-		return false
-	end
-	if not player or not player.Parent then
-		return false
-	end
-
+local function releasePost()
 	local previous = sniper
-	if previous and previous ~= player then
+	sniper = nil
+	if previous then
 		api.removeSniperRifle(previous)
 	end
+	api.setPostVisible(true)
+end
 
-	-- Se marca antes de entregar el rifle para que un segundo Touched o
-	-- la comprobacion por posicion no intenten reclamar el puesto a la vez.
-	sniper = player
+local function repairMap()
+	CoverDestruction.ClearDebris()
+	MapBuilder.resetCovers()
+
+	local resetMines = script.Parent:FindFirstChild("MineReset")
+	if resetMines and resetMines:IsA("BindableFunction") then
+		resetMines:Invoke()
+	end
+end
+
+local function assignPost(player)
+	if not api or not started or not player or not player.Parent then
+		return false
+	end
+	if player == sniper then
+		return true
+	end
+
+	-- Primero se entrega el rifle nuevo: si falla, el puesto no cambia.
 	if not api.giveSniperRifle(player) then
-		sniper = previous
-		if previous and previous ~= player then
-			api.giveSniperRifle(previous)
-		end
 		warn("[RoleService] No se pudo entregar el rifle a " .. player.Name)
 		return false
 	end
-	api.setPostVisible(false)
+	api.resetWeapon(player)
 
-	-- Reequipado de seguridad: si el primer equipado no se aplico, se
-	-- repite poco despues. El jugador no tiene que buscar el rifle.
-	task.delay(0.5, function()
-		if sniper == player and api then
-			api.giveSniperRifle(player)
-		end
-	end)
+	local previous = sniper
+	local now = os.clock()
+	sniper = player
+	graceUntil = now + (role.ReliefGrace or 0)
+	lastActivity = now
+	afkWarned = false
+	api.setPostVisible(false)
 
 	RoleEvent:FireAllClients({
 		userId = player.UserId,
@@ -197,137 +199,120 @@ assignPost = function(player)
 	})
 	print(string.format("[RoleService] Puesto tomado por %s.", player.Name))
 
-	-- Si el francotirador muere y reaparece, vuelve a recibir el rifle.
-	clearSniperConnection()
-	sniperCharacterConnection = player.CharacterAdded:Connect(function(character)
-		if sniper ~= player then
-			return
-		end
-		task.wait(role.RespawnRifleDelay)
-		if sniper == player and player.Character == character then
+	-- Reequipado de seguridad: si el primer equipado no se aplico, se
+	-- repite poco despues. El jugador no tiene que buscar el rifle.
+	task.delay(0.5, function()
+		if sniper == player then
 			api.giveSniperRifle(player)
-			bindSniperReliefTouches(player)
 		end
 	end)
-	bindSniperReliefTouches(player)
 
+	if previous then
+		api.removeSniperRifle(previous)
+		NoticeEvent:FireClient(previous, "TE TOCARON: VUELVES A LA SALIDA")
+		sendToStart(previous)
+		repairMap()
+	end
 	return true
 end
 
-local function claimPost(player)
-	if sniper or not api or not started then
+
+----------------------------------------------------------------------
+-- Comprobacion periodica
+----------------------------------------------------------------------
+-- Devuelve true si el puesto quedo libre por inactividad. Sin rivales el
+-- contador no avanza: nadie espera el puesto.
+local function checkInactivity(now)
+	local timeout = role.AfkTimeout or 0
+	if timeout <= 0 then
 		return false
 	end
-	return assignPost(player)
-end
-
-
-----------------------------------------------------------------------
--- Respaldo por posicion (no depende de tags ni de Touched)
-----------------------------------------------------------------------
-local function findZoneByName()
-	local map = Workspace:FindFirstChild("FrancotiradorMapa")
-	local post = map and map:FindFirstChild("PuestoFrancotirador")
-	local zone = post and post:FindFirstChild("ZonaCaptura")
-	if not (zone and zone:IsA("BasePart")) then
-		return nil
-	end
-
-	if not CollectionService:HasTag(zone, "CaptureZone") then
-		CollectionService:AddTag(zone, "CaptureZone")
-	end
-	return zone
-end
-
-local function playerInsideZone(zone, player)
-	local character = player and player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not root or not humanoid or humanoid.Health <= 0 then
+	if not hasRivals() then
+		lastActivity = now
+		afkWarned = false
 		return false
 	end
 
-	-- La zona cubre la plataforma (y se amplia por config). Se acepta al
-	-- jugador que esta de pie sobre la plataforma o dentro del volumen.
-	local offset = zone.CFrame:PointToObjectSpace(root.Position)
-	local half = zone.Size * 0.5
-	local radius = math.max(half.X, capture.ClaimRadius or 0)
-	local height = half.Y + (capture.ClaimVerticalTolerance or 4)
-	return math.abs(offset.X) <= radius
-		and math.abs(offset.Z) <= radius
-		and math.abs(offset.Y) <= height
+	local idle = now - lastActivity
+	if idle >= timeout then
+		local previous = sniper
+		releasePost()
+		NoticeEvent:FireAllClients("PUESTO LIBRE: EL PRIMERO QUE LLEGUE LO TOMA")
+		NoticeEvent:FireClient(previous, "PUESTO PERDIDO POR INACTIVIDAD")
+		sendToStart(previous)
+		return true
+	end
+
+	local warning = role.AfkWarning or 0
+	if not afkWarned and idle >= timeout - warning then
+		afkWarned = true
+		NoticeEvent:FireClient(
+			sniper,
+			string.format("DISPARA O PERDERAS EL PUESTO EN %d s", warning)
+		)
+	end
+	return false
 end
 
-local function tryClaimFromOverlap()
-	if not capture.ClaimOnTouch or not api or not started then
+local function checkRelief(now, zone, sniperRoot)
+	if capture.AllowReliefTouch == false or now < graceUntil then
 		return
 	end
 
-	local zone = findZoneByName()
-	if not zone then
-		return
-	end
-
+	local closest = nil
+	local closestDistance = role.TouchDistance or 6
 	for _, player in ipairs(Players:GetPlayers()) do
-		if playerInsideZone(zone, player) then
-			if not sniper then
-				if claimPost(player) then
-					return
-				end
-			elseif capture.AllowReliefTouch ~= false and player ~= sniper then
-				if assignPost(player) then
-					return
+		if player ~= sniper then
+			local root = getCandidateRoot(player, zone)
+			if root then
+				local distance = (root.Position - sniperRoot.Position).Magnitude
+				if distance <= closestDistance then
+					closest = player
+					closestDistance = distance
 				end
 			end
 		end
 	end
+
+	if closest then
+		assignPost(closest)
+	end
 end
 
+local function checkEmptyPost(zone)
+	if not capture.ClaimOnTouch then
+		return
+	end
+	for _, player in ipairs(Players:GetPlayers()) do
+		if getCandidateRoot(player, zone) and assignPost(player) then
+			return
+		end
+	end
+end
 
-local function bindZone(zone)
-	if not zone or not zone:IsA("BasePart") or zoneConnections[zone] then
+local function step()
+	local zone = findZone()
+	if not zone then
 		return
 	end
 
-	zoneConnections[zone] = zone.Touched:Connect(function(hit)
-		if not capture.ClaimOnTouch or not api or not started then
-			return
-		end
-		local player = getPlayerFromHit(hit)
-		if not player then
-			return
-		end
-
-		if not sniper then
-			claimPost(player)
-			return
-		end
-
-		-- Relevo: otro jugador toca al francotirador en la torre y toma su lugar.
-		if sniper ~= player and (capture.AllowReliefTouch ~= false) then
-			assignPost(player)
-		end
-	end)
-end
-
-local function bindTaggedZones()
-	for _, zone in ipairs(CollectionService:GetTagged("CaptureZone")) do
-		bindZone(zone)
-	end
-end
-
--- Respaldo extra: tocar la plataforma/base de la torre tambien cuenta.
-local function bindPlatformFallback()
-	local map = Workspace:FindFirstChild("FrancotiradorMapa")
-	local post = map and map:FindFirstChild("PuestoFrancotirador")
-	if not post then
+	local now = os.clock()
+	if not sniper then
+		checkEmptyPost(zone)
 		return
 	end
-	for _, name in ipairs({ "Plataforma", "Peldano_1", "Peldano_2", "Peldano_3", "Peldano_4", "Peldano_5", "Peldano_6" }) do
-		local part = post:FindFirstChild(name)
-		if part and part:IsA("BasePart") then
-			bindZone(part)
-		end
+
+	local sniperRoot = getAliveRoot(sniper)
+	if not sniperRoot then
+		-- Murio o reinicio su personaje: pierde el puesto y Roblox lo hace
+		-- reaparecer en la salida.
+		releasePost()
+		NoticeEvent:FireAllClients("PUESTO LIBRE: EL PRIMERO QUE LLEGUE LO TOMA")
+		return
+	end
+
+	if not checkInactivity(now) then
+		checkRelief(now, zone, sniperRoot)
 	end
 end
 
@@ -339,12 +324,12 @@ function RoleService.getSniper()
 	return sniper
 end
 
-
--- Fuerza el puesto a un jugador concreto, aunque ya haya francotirador.
--- Pensado para pruebas y el futuro sistema de rondas: el relevo
--- le quita el rifle al anterior y se lo entrega al nuevo.
-function RoleService.forceSniper(player)
-	return assignPost(player)
+-- WeaponService lo llama en cada disparo aceptado.
+function RoleService.notifyShot(player)
+	if player == sniper then
+		lastActivity = os.clock()
+		afkWarned = false
+	end
 end
 
 function RoleService.start(weaponApi)
@@ -354,51 +339,29 @@ function RoleService.start(weaponApi)
 	started = true
 	api = weaponApi
 
-	bindTaggedZones()
-	bindZone(findZoneByName())
-	bindPlatformFallback()
-
-	-- El mapa puede construirse despues que este modulo: la zona puede
-	-- aparecer ya etiquetada en cualquier momento.
-	CollectionService:GetInstanceAddedSignal("CaptureZone"):Connect(bindZone)
-
-	-- Respaldo: aunque Touched o el tag fallen, si hay un jugador dentro
-	-- de la zona el puesto se reclama igualmente.
-	task.spawn(function()
-		local waited = 0
-		local warned = false
-		local interval = capture.ClaimCheckInterval or 0.25
-
-		while started do
-			local zone = findZoneByName()
-			bindZone(zone)
-			bindPlatformFallback()
-			tryClaimFromOverlap()
-
-			if not zone and not warned and waited >= 10 then
-				warned = true
-				warn("[RoleService] No encontre ZonaCaptura: D-10 no puede reclamar el puesto.")
-			end
-
-			waited += interval
-			task.wait(interval)
-		end
-	end)
-
 	Players.PlayerRemoving:Connect(function(player)
+		exiled[player] = nil
 		if player == sniper then
 			releasePost()
+			NoticeEvent:FireAllClients("PUESTO LIBRE: EL PRIMERO QUE LLEGUE LO TOMA")
 		end
 	end)
 
-	if capture.ClaimOnTouch == false then
-		print("[RoleService] Activo: reclamo automatico desactivado; el puesto solo se asigna por API.")
-	else
-		print("[RoleService] Activo: el primer jugador que llegue al puesto lo toma.")
-	end
+	task.spawn(function()
+		local lastError = nil
+		while started do
+			-- Un fallo puntual no debe detener el bucle: sin el, nadie mas
+			-- podria tomar el puesto. Cada error distinto se avisa una vez.
+			local ok, err = pcall(step)
+			if not ok and err ~= lastError then
+				lastError = err
+				warn("[RoleService] Error al revisar el puesto: " .. tostring(err))
+			end
+			task.wait(capture.ClaimCheckInterval or 0.1)
+		end
+	end)
+
+	print("[RoleService] Activo: puesto por llegada y relevo por contacto.")
 end
 
 return RoleService
-
-
-
