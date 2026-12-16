@@ -28,6 +28,8 @@ $roleSrc   = Read-Src "src\ServerScriptService\RoleService.luau"
 $protectSrc = Read-Src "src\ServerScriptService\SpawnProtection.luau"
 $storeSrc  = Read-Src "src\ServerScriptService\ScoreStore.luau"
 $scoreSrc  = Read-Src "src\ServerScriptService\ScoreService.luau"
+$statsSrc  = Read-Src "src\ServerScriptService\MatchStats.luau"
+$collideSrc = Read-Src "src\ServerScriptService\PlayerCollisions.server.luau"
 $weaponSrc = Read-Src "src\ServerScriptService\WeaponService.server.luau"
 $mineSrc   = Read-Src "src\ServerScriptService\MineService.server.luau"
 $grabSrc   = Read-Src "src\ServerScriptService\CoverGrabService.server.luau"
@@ -83,6 +85,8 @@ foreach ($pair in @(
     @("ModuleScript", "SpawnProtection", $protectSrc),
     @("ModuleScript", "ScoreStore", $storeSrc),
     @("ModuleScript", "ScoreService", $scoreSrc),
+    @("ModuleScript", "MatchStats", $statsSrc),
+    @("Script", "PlayerCollisions", $collideSrc),
     @("Script", "WeaponService", $weaponSrc),
     @("Script", "MineService", $mineSrc),
     @("Script", "CoverGrabService", $grabSrc)
@@ -111,7 +115,13 @@ foreach ($pair in @(
 [void]$sb.AppendLine('    </Item>')
 [void]$sb.AppendLine('  </Item>')
 
-foreach ($svc in @("Players","ReplicatedFirst","StarterGui","StarterPack","SoundService","ServerStorage")) {
+# Players: personas por servidor, desde Config.Server.MaxPlayers
+if ($configSrc -notmatch 'MaxPlayers\s*=\s*(\d+)') { throw "Config.Server.MaxPlayers no encontrado" }
+$maxPlayers = $Matches[1]
+$ref = New-Ref
+[void]$sb.AppendLine("  <Item class=""Players"" referent=""$ref""><Properties><string name=""Name"">Players</string><int name=""MaxPlayersInternal"">$maxPlayers</int><int name=""PreferredPlayersInternal"">$maxPlayers</int></Properties></Item>")
+
+foreach ($svc in @("ReplicatedFirst","StarterGui","StarterPack","SoundService","ServerStorage")) {
   $ref = New-Ref
   [void]$sb.AppendLine("  <Item class=""$svc"" referent=""$ref""><Properties><string name=""Name"">$svc</string></Properties></Item>")
 }

@@ -669,3 +669,9 @@
 - FuseTime 1.2 -> 0.8 y LethalRadius 9 -> 7 (con 9, cruzar corriendo una mina seria muerte casi segura).
 - Huecos: 2 explosiones a menos de 12 studs, maximo 8, separados 22 studs para que siempre haya paso. Maximo 12 crateres.
 - Play-test en Studio con 2 jugadores: 11/11 comprobaciones; 90 s de explosiones continuas a 60 fps con el numero de piezas estable.
+
+## v0.29.0 - mas de 20 personas e informe de partida (2026-12-16)
+- Decision del usuario: mas de 20 personas por servidor. MaxPlayers 12 -> 30, escrito en el place por generar_place.ps1.
+- Salida de 50x14 studs, personajes sin choque entre si, proteccion del nuevo francotirador que crece con la gente y reparacion de la pista como mucho cada 20 s.
+- MatchStats: duracion del puesto y motivo del cambio, puntos por minuto de cada rol, causas y zonas de muerte.
+- Play-test en Studio con 8 clientes (no se ha probado con mas): salida repartida, sin choques, relevos con multitud e informe OK.

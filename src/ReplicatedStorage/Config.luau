@@ -11,14 +11,15 @@
 
 local Config = {}
 
-Config.Version = "0.28.0"
+Config.Version = "0.29.0"
 
 
 ----------------------------------------------------------------------
 -- SERVIDOR
 ----------------------------------------------------------------------
 Config.Server = {
-	MaxPlayers = 12, -- PROPUESTA P-07 (probar 8-20)
+	-- Personas por servidor. generar_place.ps1 lo escribe en el place.
+	MaxPlayers = 30,
 	MinPlayers = 1, -- D-10 (a confirmar): con 1 jugador ya se juega
 }
 
@@ -206,6 +207,7 @@ Config.Restore = {
 Config.Runner = {
 	WalkSpeed = 16, -- PROPUESTA (valor base de Roblox)
 	CameraDistance = 12, -- distancia de la camara al aparecer en la salida
+	CollideWithPlayers = false, -- true = los personajes se estorban entre si
 }
 
 
@@ -233,6 +235,14 @@ Config.Role = {
 	-- Segundos en los que el nuevo francotirador no puede ser relevado.
 	-- Evita cambios dobles si llegan varios corredores juntos.
 	ReliefGrace = 3,
+	-- Con mucha gente arriba, 3 s harian que el puesto cambiara sin parar:
+	-- se suma GracePerPlayer por cada persona a partir de GraceFreePlayers.
+	-- Con 30 personas son 9.6 s.
+	GraceFreePlayers = 8,
+	GracePerPlayer = 0.3,
+	-- Minimo de segundos entre dos reparaciones completas de la pista.
+	-- Rehacerla en cada cambio seria caro y cambiaria el suelo a todos.
+	RepairInterval = 20,
 	-- Segundos sin disparar (habiendo rivales) para perder el puesto, y con
 	-- cuanta antelacion se avisa. AfkTimeout = 0 lo desactiva.
 	AfkTimeout = 45,
@@ -286,6 +296,20 @@ Config.Score = {
 		RankingSize = 100, -- puestos que se leen (maximo de Roblox: 100)
 		BoardRows = 10, -- filas de cada tablero
 	},
+}
+
+
+----------------------------------------------------------------------
+-- INFORME DE PARTIDA (MatchStats)
+----------------------------------------------------------------------
+-- Datos para ajustar el equilibrio. Se leen en Output o, con el juego
+-- publicado, en F9 > Log > Server.
+Config.Stats = {
+	Enabled = true,
+	ReportInterval = 300, -- segundos entre informes
+	ZoneLength = 50, -- studs de cada tramo al contar muertes
+	TargetTenureMin = 60, -- objetivo: un francotirador dura de 1 a 3 min
+	TargetTenureMax = 180,
 }
 
 
@@ -509,6 +533,13 @@ Config.Map = {
 	RailColor = Color3.fromRGB(72, 76, 84),
 	RampColor = Color3.fromRGB(96, 100, 110),
 	PlatformColor = Color3.fromRGB(78, 82, 92),
+
+	-- Plataforma de salida: casi todo el ancho, para que 30 personas
+	-- aparezcan repartidas. La primera cobertura esta en z = 24.
+	Spawn = {
+		Size = Vector3.new(50, 1, 14),
+		Z = 10,
+	},
 
 	-- Carriles donde se colocan las coberturas (x en studs, 0 = centro)
 	CoverLanes = { -22, -11, 0, 11, 22 },

@@ -837,6 +837,8 @@ local function damagePlayers(position, owner)
 					end
 				elseif owner then
 					ScoreService.addElimination(owner, player, true)
+				else
+					ScoreService.noteDeathCause(player, "mina pisada")
 				end
 			end
 		end

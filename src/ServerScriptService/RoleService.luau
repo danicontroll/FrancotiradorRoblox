@@ -9,7 +9,8 @@
 	    plataforma. Llegar arriba no basta.
 	  - Tras un relevo, el anterior reaparece en la salida sin rifle, el
 	    nuevo recibe el cargador lleno y la pista se repara.
-	  - El nuevo francotirador no puede ser relevado durante ReliefGrace.
+	  - El nuevo francotirador no puede ser relevado durante unos segundos
+	    (ReliefGrace, mas cuanta mas gente haya).
 	  - Si el francotirador muere, sale del servidor o no dispara en
 	    AfkTimeout segundos habiendo rivales, el puesto queda libre.
 
@@ -26,6 +27,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local MapBuilder = require(script.Parent:WaitForChild("MapBuilder"))
 local CoverDestruction = require(script.Parent:WaitForChild("CoverDestructionService"))
 local ScoreService = require(script.Parent:WaitForChild("ScoreService"))
+local MatchStats = require(script.Parent:WaitForChild("MatchStats"))
 
 local capture = Config.Capture
 local role = Config.Role
@@ -41,6 +43,7 @@ local sniper = nil
 local graceUntil = 0
 local lastActivity = 0
 local afkWarned = false
+local lastRepair = -math.huge
 
 -- Personaje que debe volver a la salida. Mientras siga en pie (el nuevo
 -- tarda un instante en cargar) no puede reclamar el puesto: sin esto, el
@@ -152,17 +155,32 @@ local function sendToStart(player)
 	end)
 end
 
-local function releasePost()
+-- reason es el motivo que aparece en el informe de MatchStats.
+local function releasePost(reason)
 	local previous = sniper
 	sniper = nil
 	ScoreService.setSniper(nil)
+	MatchStats.postChanged(nil, reason)
 	if previous then
 		api.removeSniperRifle(previous)
 	end
 	api.setPostVisible(true)
 end
 
+local function getGrace()
+	local crowd = math.max(0, #Players:GetPlayers() - role.GraceFreePlayers)
+	return role.ReliefGrace + crowd * role.GracePerPlayer
+end
+
+-- Si la ultima fue hace poco no se repite: lo hara el siguiente relevo, y
+-- lo roto vuelve igualmente por la cola de restauracion.
 local function repairMap()
+	local now = os.clock()
+	if now - lastRepair < role.RepairInterval then
+		return
+	end
+	lastRepair = now
+
 	CoverDestruction.ClearDebris()
 	MapBuilder.resetCovers()
 
@@ -190,10 +208,11 @@ local function assignPost(player)
 	local previous = sniper
 	local now = os.clock()
 	sniper = player
-	graceUntil = now + (role.ReliefGrace or 0)
+	graceUntil = now + getGrace()
 	lastActivity = now
 	afkWarned = false
 	ScoreService.setSniper(player)
+	MatchStats.postChanged(player, "relevo")
 	ScoreService.addPostTaken(player, previous ~= nil)
 	api.setPostVisible(false)
 
@@ -240,7 +259,7 @@ local function checkInactivity(now)
 	local idle = now - lastActivity
 	if idle >= timeout then
 		local previous = sniper
-		releasePost()
+		releasePost("inactividad")
 		NoticeEvent:FireAllClients("PUESTO LIBRE: EL PRIMERO QUE LLEGUE LO TOMA")
 		NoticeEvent:FireClient(previous, "PUESTO PERDIDO POR INACTIVIDAD")
 		sendToStart(previous)
@@ -310,7 +329,7 @@ local function step()
 	if not sniperRoot then
 		-- Murio o reinicio su personaje: pierde el puesto y Roblox lo hace
 		-- reaparecer en la salida.
-		releasePost()
+		releasePost("muerte")
 		NoticeEvent:FireAllClients("PUESTO LIBRE: EL PRIMERO QUE LLEGUE LO TOMA")
 		return
 	end
@@ -346,7 +365,7 @@ function RoleService.start(weaponApi)
 	Players.PlayerRemoving:Connect(function(player)
 		exiled[player] = nil
 		if player == sniper then
-			releasePost()
+			releasePost("se fue")
 			NoticeEvent:FireAllClients("PUESTO LIBRE: EL PRIMERO QUE LLEGUE LO TOMA")
 		end
 	end)

@@ -38,7 +38,8 @@ Este documento amplia el README. El comportamiento real se define en `src/Replic
 - `Config.Capture.ClaimOnTouch`: tomar el puesto vacio al pisar la plataforma.
 - `Config.Capture.AllowReliefTouch`: permitir relevo tocando al francotirador.
 - `Config.Capture.ZoneMargin`/`ClaimVerticalTolerance`/`ClaimCheckInterval`: tolerancias de deteccion.
-- `Config.Role.TouchDistance`: distancia que cuenta como tocar. `ReliefGrace`: segundos sin relevo para el nuevo.
+- `Config.Role.TouchDistance`: distancia que cuenta como tocar. `ReliefGrace`: segundos sin relevo para el nuevo; `GracePerPlayer` suma por cada persona a partir de `GraceFreePlayers`. `RepairInterval`: minimo entre reparaciones de la pista.
+- `Config.Server.MaxPlayers`: personas por servidor. El generador lo escribe en el place; tras publicar, confirmarlo en la configuracion del juego en Roblox.
 - `Config.Role.AfkTimeout`/`AfkWarning`: perder el puesto por no disparar (0 = desactivado).
 - `Config.Combat.RespawnInvulnerability`: escudo al aparecer (`SpawnProtection.luau`).
 
@@ -68,6 +69,8 @@ Este documento amplia el README. El comportamiento real se define en `src/Replic
 - `SpawnProtection.luau`: escudo al aparecer; rifle y minas lo consultan antes de danar.
 - `ScoreService.luau`: puntos, relevos y rachas en el servidor (`leaderstats`). `RoleService`, `WeaponService` y `MineService` le avisan. `ScoreClient.client.luau` solo los dibuja.
 - `ScoreStore.luau`: total historico en un OrderedDataStore; siempre suma (IncrementAsync), nunca sobrescribe. Guarda al salir, cada 2 min y al cerrar el servidor. En Studio usa otro almacen (`..._Studio`).
+- `MatchStats.luau`: mide la partida y escribe el informe `[Informe]` cada 5 min y al cerrar. No cambia el juego ni guarda datos de jugadores.
+- `PlayerCollisions.server.luau`: grupo de colision para que los personajes no se estorben.
 - `ScoreboardClient.client.luau`: escribe los dos tableros en cada cliente y resalta la fila propia.
 - `WeaponService.server.luau`: crea Tool rifle, entrega/retira, valida disparos (raycast), aplica dano/destruccion, maneja laser/sonido y confinamiento/lock del francotirador.
 - `SniperClient.client.luau`: input, camara/mira, HUD, animacion de recarga, solicitud de disparo/laser al servidor.

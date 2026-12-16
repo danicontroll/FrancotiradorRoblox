@@ -494,9 +494,9 @@ local function buildSpawn(root, config)
 
 	local spawnLocation = Instance.new("SpawnLocation")
 	spawnLocation.Name = "Salida"
-	spawnLocation.Size = Vector3.new(14, 1, 14)
+	spawnLocation.Size = config.Map.Spawn.Size
 	-- Girado 180 grados: el personaje debe mirar hacia la pista (+Z), no al vacio
-	spawnLocation.CFrame = CFrame.new(0, 0.5, 10) * CFrame.Angles(0, math.pi, 0)
+	spawnLocation.CFrame = CFrame.new(0, 0.5, config.Map.Spawn.Z) * CFrame.Angles(0, math.pi, 0)
 	spawnLocation.Anchored = true
 	spawnLocation.Neutral = true
 	spawnLocation.Duration = 0 -- sin ForceField: la proteccion la controla el codigo del juego

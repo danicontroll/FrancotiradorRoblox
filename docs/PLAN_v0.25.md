@@ -1,6 +1,6 @@
 # Plan v0.25 - Torre, puntos, marcador y explosiones
 
-Estado: fases 0 y 1 implementadas en v0.25.0 y probadas en Studio con 1 y 2 jugadores en v0.25.1 (personajes movidos por script; falta partida real: tactil y varios jugadores). Fase 2 implementada y probada en v0.26.0. Fase 3 implementada en v0.27.0 y probada con un almacen simulado; falta comprobar el guardado real con el juego publicado. Fase 4 implementada y probada en v0.28.0. Fase 5 sin empezar.
+Estado: fases 0 y 1 implementadas en v0.25.0 y probadas en Studio con 1 y 2 jugadores en v0.25.1 (personajes movidos por script; falta partida real: tactil y varios jugadores). Fase 2 implementada y probada en v0.26.0. Fase 3 implementada en v0.27.0 y probada con un almacen simulado; falta comprobar el guardado real con el juego publicado. Fase 4 implementada y probada en v0.28.0. Fase 5 preparada en v0.29.0 (informe de partida y hasta 30 personas por servidor); falta la partida real.
 Base revisada: v0.24.2. Revision hecha leyendo el codigo, sin Play-test en Studio.
 Las referencias archivo:linea de la seccion 1 son de v0.24.2.
 Todos los numeros van a `Config.luau` y son puntos de partida para probar.
@@ -118,7 +118,7 @@ Listo cuando: un jugador nuevo ve ambos tableros al aparecer y su total sigue ah
 Listo cuando: 5 minas en cadena no producen tirones y tras 10 minutos el numero de piezas se mantiene estable.
 
 ### Fase 5 - Balance
-Jugar con 4 a 8 personas y medir tiempo hasta el relevo, puntos por minuto de cada rol y muertes antes de llegar.
+Objetivo del juego: mas de 20 personas por servidor (decision del usuario, 2026-12-16). Jugar con 20 a 30 personas y leer en el informe de MatchStats tiempo hasta el relevo, puntos por minuto de cada rol y muertes antes de llegar.
 Objetivo: un relevo cada 1 a 3 minutos y puntos por minuto parecidos en ambos roles.
 Si el francotirador domina, ajustar en este orden: `FireRate`, separacion de coberturas en el tramo medio, recarga.
 

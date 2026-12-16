@@ -43,6 +43,8 @@ $expected = @(
   @{ Name = "SpawnProtection";         Class = "ModuleScript"; Path = "src\ServerScriptService\SpawnProtection.luau" },
   @{ Name = "ScoreStore";              Class = "ModuleScript"; Path = "src\ServerScriptService\ScoreStore.luau" },
   @{ Name = "ScoreService";            Class = "ModuleScript"; Path = "src\ServerScriptService\ScoreService.luau" },
+  @{ Name = "MatchStats";              Class = "ModuleScript"; Path = "src\ServerScriptService\MatchStats.luau" },
+  @{ Name = "PlayerCollisions";        Class = "Script";       Path = "src\ServerScriptService\PlayerCollisions.server.luau" },
   @{ Name = "WeaponService";          Class = "Script";       Path = "src\ServerScriptService\WeaponService.server.luau" },
   @{ Name = "MineService";             Class = "Script";       Path = "src\ServerScriptService\MineService.server.luau" },
   @{ Name = "CoverGrabService";        Class = "Script";       Path = "src\ServerScriptService\CoverGrabService.server.luau" },

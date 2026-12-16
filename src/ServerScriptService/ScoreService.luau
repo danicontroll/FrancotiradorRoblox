@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local ScoreStore = require(script.Parent:WaitForChild("ScoreStore"))
+local MatchStats = require(script.Parent:WaitForChild("MatchStats"))
 
 local score = Config.Score
 local trackLength = Config.Map.TrackLength
@@ -53,7 +54,7 @@ end
 ----------------------------------------------------------------------
 -- Suma de puntos
 ----------------------------------------------------------------------
-local function award(player, amount, text)
+local function award(player, roleName, amount, text)
 	local record = records[player]
 	-- Sin rivales no hay partida: correr solo no da puntos.
 	if not record or amount <= 0 or #Players:GetPlayers() < score.MinPlayers then
@@ -61,6 +62,7 @@ local function award(player, amount, text)
 	end
 	record.points.Value += amount
 	ScoreStore.add(player, amount)
+	MatchStats.addPoints(roleName, amount)
 	NoticeEvent:FireClient(player, amount, text)
 end
 
@@ -99,6 +101,7 @@ local function checkProgress(player, record)
 		record.milestone += 1
 		award(
 			player,
+			"Corredor",
 			score.StepPoints,
 			string.format("%d STUDS", record.milestone * score.StepLength)
 		)
@@ -125,11 +128,20 @@ function ScoreService.addPostTaken(player, wasRelief)
 	if not record then
 		return
 	end
+	MatchStats.addArrival(os.clock() - record.lifeStart)
 	if wasRelief then
 		record.reliefs.Value += 1
-		award(player, score.ReliefPoints, "RELEVO")
+		award(player, "Corredor", score.ReliefPoints, "RELEVO")
 	else
-		award(player, score.EmptyPostPoints, "PUESTO OCUPADO")
+		award(player, "Corredor", score.EmptyPostPoints, "PUESTO OCUPADO")
+	end
+end
+
+-- Anota de que muere un jugador, para el informe de MatchStats.
+function ScoreService.noteDeathCause(victim, cause)
+	local record = records[victim]
+	if record then
+		record.deathCause = cause
 	end
 end
 
@@ -142,15 +154,18 @@ function ScoreService.addElimination(attacker, victim, byMine)
 		return
 	end
 
+	ScoreService.noteDeathCause(victim, byMine and "mina disparada" or "rifle")
+
 	local distance = updateDistance(victim, victimRecord) or victimRecord.distance
 	local steps = math.floor(distance / score.StepLength)
 	award(
 		attacker,
+		"Francotirador",
 		score.KillPoints + score.KillPointsPerStep * steps,
 		"ELIMINADO: " .. victim.DisplayName
 	)
 	if byMine then
-		award(attacker, score.MineKillBonus, "CON MINA")
+		award(attacker, "Francotirador", score.MineKillBonus, "CON MINA")
 	end
 
 	-- Una mina puede explotar cuando su autor ya perdio el puesto: cobra la
@@ -161,7 +176,7 @@ function ScoreService.addElimination(attacker, victim, byMine)
 	record.streak += 1
 	for _, streak in ipairs(score.Streaks) do
 		if record.streak == streak.Kills then
-			award(attacker, streak.Points, string.format("RACHA DE %d", streak.Kills))
+			award(attacker, "Francotirador", streak.Points, string.format("RACHA DE %d", streak.Kills))
 		end
 	end
 end
@@ -181,6 +196,23 @@ local function startLife(record, character)
 	record.character = character
 	record.distance = 0
 	record.milestone = 0
+	record.lifeStart = os.clock()
+	record.deathCause = nil
+
+	local humanoid = character and character:WaitForChild("Humanoid", 10)
+	if not humanoid then
+		return
+	end
+	humanoid.Died:Once(function()
+		-- El francotirador no corre: su final ya lo cuenta el puesto.
+		local wasSniper = record.player == sniper
+		-- Quien lo mato anota la causa justo despues de quitarle la vida.
+		task.defer(function()
+			if not wasSniper then
+				MatchStats.addDeath(record.deathCause or "caida u otra", record.distance)
+			end
+		end)
+	end)
 end
 
 local function onPlayerAdded(player)
@@ -192,6 +224,7 @@ local function onPlayerAdded(player)
 	local folder = Instance.new("Folder")
 	folder.Name = "leaderstats"
 	local record = {
+		player = player,
 		points = newStat("Puntos", folder),
 		reliefs = newStat("Relevos", folder),
 		streak = 0,
@@ -200,9 +233,9 @@ local function onPlayerAdded(player)
 	local primary = Instance.new("BoolValue")
 	primary.Name = "IsPrimary"
 	primary.Parent = record.points
-	startLife(record, player.Character)
 	records[player] = record
 	folder.Parent = player
+	task.spawn(startLife, record, player.Character)
 
 	player.CharacterAdded:Connect(function(character)
 		startLife(record, character)

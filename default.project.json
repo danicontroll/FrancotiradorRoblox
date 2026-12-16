@@ -31,6 +31,12 @@
       "ScoreStore": {
         "$path": "src/ServerScriptService/ScoreStore.luau"
       },
+      "MatchStats": {
+        "$path": "src/ServerScriptService/MatchStats.luau"
+      },
+      "PlayerCollisions": {
+        "$path": "src/ServerScriptService/PlayerCollisions.server.luau"
+      },
       "ScoreService": {
         "$path": "src/ServerScriptService/ScoreService.luau"
       },
