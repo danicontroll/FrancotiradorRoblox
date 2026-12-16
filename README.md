@@ -1,0 +1,50 @@
+﻿# Francotirador (Roblox) - Contexto rapido
+
+Prototipo jugable de Roblox (Luau). Fuente de verdad del gameplay: `src/ReplicatedStorage/Config.luau`. 
+**Regla:** no hardcodear numeros de gameplay; cambiar valores en `Config`.
+
+## Estado actual (v0.24.2)
+- Mapa 500 studs con puesto elevado (`Config.Map`).
+- Rifle de francotirador: 8 balas, recarga 5s, 3 miras (4x/8x/12x), laser replicado, sonido 3D.
+- La franco **no** aparece al reaparecer (`Weapon.Testing.GiveOnSpawn=false`).
+- Se obtiene al llegar al final en la **zona de captura** de la torre (`Capture.ClaimOnTouch=true`).
+- Al tener la franco: queda en mira (no puede salir), puede **moverse solo dentro de la torre/plataforma** y **no puede pisar la pista principal** (`Weapon.SniperLock`, confinado por servidor). Puede disparar y recargar (animacion/modelo visibles).
+- Relevo: otro jugador puede tocar al francotirador en la torre para tomar el rol (`Capture.AllowReliefTouch=true`).
+- Coberturas destructibles por celdas + escombros; minas; arrastre con E; restauracion FIFO global a 2 min (`Config.Restore`).
+- Servidor autoritativo (disparo, dano, destruccion, captura, arrastre, minas, laser). Cliente solo input/visual.
+
+## Estructura
+- `src/` codigo fuente (Rojo/project layout).
+  - `src/ReplicatedStorage/Config.luau` **configuracion unica**.
+  - `src/ServerScriptService/` logica servidor (`WeaponService`, `RoleService`, `MapBuilder`, `CoverDestructionService`, `MineService`, `CoverGrabService`, `RestoreQueue`, `BuildMapOnStart`).
+  - `src/StarterPlayer/StarterPlayerScripts/` cliente (`SniperClient`, `CoverDestructionClient`, `CoverGrabClient`).
+- `build/Francotirador.rbxlx` place generado (abrir en Roblox Studio). El nombre del archivo es estable.
+- `tools/` scripts PowerShell: generar/validar place y check Luau.
+- `docs/` documentacion extendida.
+- `default.project.json` mapeo de `src/` al DataModel.
+
+## Flujo de trabajo (obligatorio al cambiar codigo)
+1. Editar `src/` (y valores en `Config`).
+2. Check sintaxis/heuristicas: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/check_luau.ps1`
+3. Regenerar place: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/generar_place.ps1`
+4. Validar place: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/validar_place.ps1`
+5. Probar en Roblox Studio (Play). No hay tests automatizados de runtime; la validacion final es Play-test.
+
+## Como probar rapido
+- Abrir `build/Francotirador.rbxlx` en Roblox Studio > Play.
+- Recorrido normal: corre 500 studs, sube a la torre, entra a la zona de captura y recibes la franco.
+- Prueba rapida de disparo (sin recorrer): en `Config.Weapon.Testing.GiveOnSpawn = true`, Play; volver a `false` al terminar.
+- Controles: click izq disparar, click der/Q mira (bloqueada como francotirador), T o 1/2/3 mira, R recargar, E agarrar cobertura.
+
+## Donde tocar que
+- Balance/tiempos/alcances/minas/laser/limites torre: `Config.luau`.
+- Disparo/entrega rifle/bloqueo torre/laser/sonido: `WeaponService.server.luau` + `SniperClient.client.luau`.
+- Captura/relevo de rol: `RoleService.luau` (+ `Config.Capture/Role`).
+- Mapa/coberturas/zona captura: `MapBuilder.luau` (+ `Config.Map`).
+- Destruccion/restauracion: `CoverDestructionService.luau`, `RestoreQueue.luau`, `MineService.server.luau`.
+
+## Notas importantes
+- `SniperLock.ConfineToTower` limita al area de `Config.Map.Sniper` (plataforma); si cambias la plataforma, revisa limites.
+- El place embebe scripts; tras cambiar `src/` siempre regenerar/validar.
+- `tools/check_luau.ps1` es heuristico (no compilador Luau real).
+- Mas detalle: `docs/GUIA.md` (controles, config, arquitectura, troubleshooting).

@@ -1,0 +1,114 @@
+param(
+  [string]$OutFile = "build/Francotirador.rbxlx"
+)
+
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $PSScriptRoot
+$outPath = Join-Path $root $OutFile
+$outDir = Split-Path -Parent $outPath
+if (-not (Test-Path $outDir)) { New-Item -ItemType Directory -Force -Path $outDir | Out-Null }
+
+function Esc([string]$s) { return [System.Security.SecurityElement]::Escape($s) }
+function Read-Src([string]$rel) {
+  $full = Join-Path $root $rel
+  if (-not (Test-Path $full)) { throw "No existe $full" }
+  return [System.IO.File]::ReadAllText($full, [System.Text.Encoding]::UTF8)
+}
+function CData([string]$s) {
+  $safe = $s -replace ']]>', ']]]]><![CDATA[>'
+  return "<![CDATA[$safe]]>"
+}
+
+$configSrc = Read-Src "src\ReplicatedStorage\Config.luau"
+$mapSrc    = Read-Src "src\ServerScriptService\MapBuilder.luau"
+$buildSrc  = Read-Src "src\ServerScriptService\BuildMapOnStart.server.luau"
+$restoreSrc = Read-Src "src\ServerScriptService\RestoreQueue.luau"
+$destructSrc = Read-Src "src\ServerScriptService\CoverDestructionService.luau"
+$roleSrc   = Read-Src "src\ServerScriptService\RoleService.luau"
+$weaponSrc = Read-Src "src\ServerScriptService\WeaponService.server.luau"
+$mineSrc   = Read-Src "src\ServerScriptService\MineService.server.luau"
+$grabSrc   = Read-Src "src\ServerScriptService\CoverGrabService.server.luau"
+$clientSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\SniperClient.client.luau"
+$fxSrc     = Read-Src "src\StarterPlayer\StarterPlayerScripts\CoverDestructionClient.luau"
+$grabClientSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\CoverGrabClient.client.luau"
+
+$script:nextReferent = 0
+function New-Ref() { $script:nextReferent++; return "RBX" + $script:nextReferent }
+
+$sb = New-Object System.Text.StringBuilder
+[void]$sb.AppendLine('<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">')
+[void]$sb.AppendLine('  <External>null</External>')
+[void]$sb.AppendLine('  <External>nil</External>')
+
+# Workspace (empty; BuildMapOnStart builds map at runtime)
+[void]$sb.AppendLine('  <Item class="Workspace" referent="RBX_WORKSPACE">')
+[void]$sb.AppendLine('    <Properties><string name="Name">Workspace</string><bool name="FilteringEnabled">true</bool></Properties>')
+[void]$sb.AppendLine('  </Item>')
+
+[void]$sb.AppendLine('  <Item class="Lighting" referent="RBX_LIGHTING">')
+[void]$sb.AppendLine('    <Properties>')
+[void]$sb.AppendLine('      <string name="Name">Lighting</string>')
+[void]$sb.AppendLine('      <Color3 name="Ambient"><R>0.5</R><G>0.5</G><B>0.5</B></Color3>')
+[void]$sb.AppendLine('      <float name="Brightness">2</float>')
+[void]$sb.AppendLine('      <float name="ClockTime">14</float>')
+[void]$sb.AppendLine('      <bool name="GlobalShadows">true</bool>')
+[void]$sb.AppendLine('    </Properties>')
+[void]$sb.AppendLine('  </Item>')
+
+# ReplicatedStorage
+[void]$sb.AppendLine('  <Item class="ReplicatedStorage" referent="RBX_RS">')
+[void]$sb.AppendLine('    <Properties><string name="Name">ReplicatedStorage</string></Properties>')
+$ref = New-Ref
+[void]$sb.AppendLine("    <Item class=""ModuleScript"" referent=""$ref""><Properties><string name=""Name"">Config</string><ProtectedString name=""Source"">$(CData $configSrc)</ProtectedString></Properties></Item>")
+[void]$sb.AppendLine('  </Item>')
+
+# ServerScriptService
+[void]$sb.AppendLine('  <Item class="ServerScriptService" referent="RBX_SSS">')
+[void]$sb.AppendLine('    <Properties><string name="Name">ServerScriptService</string></Properties>')
+foreach ($pair in @(
+    @("ModuleScript", "MapBuilder", $mapSrc),
+    @("ModuleScript", "RestoreQueue", $restoreSrc),
+    @("Script", "BuildMapOnStart", $buildSrc),
+    @("ModuleScript", "CoverDestructionService", $destructSrc),
+    @("ModuleScript", "RoleService", $roleSrc),
+    @("Script", "WeaponService", $weaponSrc),
+    @("Script", "MineService", $mineSrc),
+    @("Script", "CoverGrabService", $grabSrc)
+)) {
+  $ref = New-Ref
+  [void]$sb.AppendLine("    <Item class=""$($pair[0])"" referent=""$ref""><Properties><string name=""Name"">$(Esc $pair[1])</string><bool name=""Disabled"">false</bool><ProtectedString name=""Source"">$(CData $pair[2])</ProtectedString></Properties></Item>")
+}
+[void]$sb.AppendLine('  </Item>')
+
+# StarterPlayer
+[void]$sb.AppendLine('  <Item class="StarterPlayer" referent="RBX_SP">')
+[void]$sb.AppendLine('    <Properties><string name="Name">StarterPlayer</string></Properties>')
+[void]$sb.AppendLine('    <Item class="StarterPlayerScripts" referent="RBX_SPS">')
+[void]$sb.AppendLine('      <Properties><string name="Name">StarterPlayerScripts</string></Properties>')
+foreach ($pair in @(
+    @("LocalScript", "CoverDestructionClient", $fxSrc),
+    @("LocalScript", "SniperClient", $clientSrc),
+    @("LocalScript", "CoverGrabClient", $grabClientSrc)
+)) {
+  $ref = New-Ref
+  [void]$sb.AppendLine("      <Item class=""$($pair[0])"" referent=""$ref""><Properties><string name=""Name"">$(Esc $pair[1])</string><bool name=""Disabled"">false</bool><ProtectedString name=""Source"">$(CData $pair[2])</ProtectedString></Properties></Item>")
+}
+[void]$sb.AppendLine('    </Item>')
+[void]$sb.AppendLine('  </Item>')
+
+foreach ($svc in @("Players","ReplicatedFirst","StarterGui","StarterPack","SoundService","ServerStorage")) {
+  $ref = New-Ref
+  [void]$sb.AppendLine("  <Item class=""$svc"" referent=""$ref""><Properties><string name=""Name"">$svc</string></Properties></Item>")
+}
+
+[void]$sb.AppendLine('</roblox>')
+
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllText($outPath, $sb.ToString(), $utf8)
+
+[xml]$check = [System.IO.File]::ReadAllText($outPath, [System.Text.Encoding]::UTF8)
+$itemCount = $check.SelectNodes("//Item").Count
+$scriptCount = $check.SelectNodes("//Item[@class='Script' or @class='LocalScript' or @class='ModuleScript']").Count
+Write-Output "OK -> $outPath"
+Write-Output "Items: $itemCount  |  Scripts: $scriptCount"
+Write-Output ("Tamano: {0:N1} KB" -f ((Get-Item $outPath).Length / 1KB))

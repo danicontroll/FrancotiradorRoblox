@@ -1,0 +1,77 @@
+﻿# Guia extendida - Francotirador
+
+Este documento amplia el README. El comportamiento real se define en `src/ReplicatedStorage/Config.luau` y los scripts de `src/`.
+
+## 1) Vision y reglas del prototipo
+- Objetivo corredor: recorrer la pista y llegar al puesto del francotirador.
+- Objetivo francotirador: impedir que lleguen.
+- Relevo: el primero que llega a la zona de captura toma el puesto y recibe el rifle; si ya hay francotirador, otro jugador puede tocarlo/llegar a la zona para relevar (segun config).
+- Restriccion de francotirador: mientras tiene la franco queda en mira y confinado a la torre/plataforma (no puede pisar la pista principal). Puede disparar y recargar.
+- Servidor autoritativo: el cliente solo envia intencion (disparar/apuntar/arrastrar); el servidor valida y aplica.
+
+## 2) Controles
+| Accion | Entrada |
+|---|---|
+| Disparar | Clic izquierdo |
+| Mirar/zoom (alternar) | Clic derecho o Q (bloqueado para salir cuando SniperLock esta activo) |
+| Cambiar mira (4x/8x/12x) | T, o 1/2/3 |
+| Recargar | R |
+| Agarrar/arrastrar cobertura | Mantener E (cerca) y mover raton |
+
+## 3) Configuracion clave (`Config.luau`)
+> Cambiar aqui, no en scripts.
+
+### Arma / francotirador
+- `Config.Combat`: `MagazineSize=8`, `ReloadTime=5`, `FireRate`, `OneShotKill`.
+- `Config.Weapon.Scopes`: zoom y alcance por mira.
+- `Config.Weapon.Testing.GiveOnSpawn`: `false` normal (franco al final). `true` solo para pruebas rapidas.
+- `Config.Weapon.SniperLock` (modo francotirador):
+  - `ForceScope`/`BlockUnscopeInput`: mantiene en mira.
+  - `KeepRifleVisible`: rifle/recarga visibles.
+  - `WalkSpeed`/`JumpPower`/`AnchorRoot`/`DisableRunningState`: movilidad y animacion.
+  - `ConfineToTower`, `TowerPadding`, `TowerMinYDrop`, `ReapplyInterval`: limite a la torre.
+  - `InitialAimToTrack`/`Aim*`: apunta inicialmente a la pista.
+- `Config.Weapon.Laser`: laser replicado visible para todos.
+- `Config.Weapon.Sound`: sonido de disparo 3D.
+
+### Captura / rol
+- `Config.Capture.ClaimOnTouch`: reclamar puesto al entrar/tocar zona.
+- `Config.Capture.AllowReliefTouch`: permitir relevo tocando al francotirador.
+- `Config.Capture.ClaimRadius`/`ClaimVerticalTolerance`/`ClaimCheckInterval`: tolerancias de deteccion.
+- `Config.Role.RespawnRifleDelay`: devolver rifle al reaparecer (si sigue siendo francotirador).
+
+### Mapa / coberturas / minas
+- `Config.Map`: tamano pista, torre/plataforma (`Sniper`), coberturas (`Cover`).
+- `Config.Destruction`: dano por celda, etapas, colapso, escombros, presupuesto de particulas.
+- `Config.Mine`: dano/radio/mecha, distribucion, reaparicion aleatoria segura.
+- `Config.Restore`: restauracion FIFO global (`CoverDelay=120s`).
+
+## 4) Arquitectura (resumen)
+- `MapBuilder.luau`: construye mapa (pista, torre, zona captura, coberturas, etc.). `BuildMapOnStart.server.luau` lo invoca.
+- `RoleService.luau`: asigna/releva francotirador; llama API de `WeaponService` (`give/remove/setPostVisible`).
+- `WeaponService.server.luau`: crea Tool rifle, entrega/retira, valida disparos (raycast), aplica dano/destruccion, maneja laser/sonido y confinamiento/lock del francotirador.
+- `SniperClient.client.luau`: input, camara/mira, HUD, animacion de recarga, solicitud de disparo/laser al servidor.
+- `CoverDestructionService.luau` + `CoverDestructionClient.luau`: dano por celdas y efectos.
+- `CoverGrabService.server.luau` + `CoverGrabClient.client.luau`: arrastre autoritativo.
+- `MineService.server.luau`: minas, detonacion, huecos/crater y restauracion.
+- `RestoreQueue.luau`: cola FIFO compartida de restauracion.
+
+## 5) Flujo de trabajo
+1. Editar `src/` (y `Config.luau` para valores).
+2. `tools/check_luau.ps1` (heuristico).
+3. `tools/generar_place.ps1` -> genera `build/Francotirador.rbxlx`.
+4. `tools/validar_place.ps1` -> confirma que el place embebe los scripts de `src/`.
+5. Play-test en Roblox Studio.
+
+## 6) Troubleshooting rapido
+- **No recibo la franco al final:** confirmar `Capture.ClaimOnTouch=true`, estar sobre la plataforma/zona de captura, y ver Output `[RoleService] Activo...`. El place debe ser el regenerado (`build/Francotirador.rbxlx`).
+- **No dispara:** revisar Output/HUD (rechazos: sin-rifle, recargando, sin-balas, cadencia). Confirmar que el rifle esta equipado.
+- **Se sale de la torre / o no se puede mover:** revisar `Weapon.SniperLock.ConfineToTower/WalkSpeed/AnchorRoot` y que la plataforma coincida con `Config.Map.Sniper`.
+- **Cambie codigo pero no pasa nada en Studio:** regenerar+validar el place y abrir el `.rbxlx` nuevo (Studio cachea scripts).
+- **Check Luau falla:** suele ser forward-ref de `local function` o sintaxis; corregir antes de generar.
+
+## 7) Convenciones
+- Nombres/valores de gameplay en `Config`.
+- Sin dependencias externas; scripts Lua/Luau planos en `src/`.
+- Mantener ASCII en docs/scripts de herramientas cuando sea posible (evita mojibake en tooling Windows).
+- No hay git en este proyecto; conservar cambios con cuidado.

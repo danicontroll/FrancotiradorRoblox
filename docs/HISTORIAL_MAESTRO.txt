@@ -1,0 +1,639 @@
+==============================================================================
+ PROYECTO ROBLOX - "FRANCOTIRADOR" (nombre provisional)
+ DOCUMENTO MAESTRO v1
+==============================================================================
+ Versión      : 2.0
+ Fecha        : 09/12/2026
+ Estado       : Prototipo jugable v0.16.0 (mapa, rifle, destrucción progresiva, minas, arrastre, restauración ordenada, rifle solo por NPC, NPC que dispara y salta a la salida y láser de apuntado replicado)
+ Reemplaza    : Documentos 01 a 05 que no se pudieron generar por fallos de la
+                herramienta. Este archivo reúne TODO lo decidido hasta ahora.
+ Convención   : [APROBADO]  = decisión tomada por el director del proyecto.
+                [PROPUESTA] = idea nueva, NO vigente hasta que se apruebe.
+                [PENDIENTE] = punto que falta definir.
+==============================================================================
+
+
+------------------------------------------------------------------------------
+ 1. RESUMEN EJECUTIVO
+------------------------------------------------------------------------------
+ Concepto en una frase:
+   Varios jugadores corren por una pista larguísima, cubriéndose con objetos,
+   para llegar hasta un francotirador; quien lo toca primero ocupa su puesto.
+
+ Qué lo hace atractivo:
+   - Se entiende en 10 segundos (clave en Roblox).
+   - Tensión constante: correr o esconderse.
+   - Roles asimétricos: uno dispara, muchos corren.
+   - Genera momentos virales y buenos clips para TikTok y streams.
+   - Casi no necesita sistemas extra para ser divertido.
+
+ Principio rector:
+   Primero un juego divertido en papel; después programarlo. Sin mascotas, sin
+   árboles de habilidades, sin veinte monedas. Solo la mecánica principal bien
+   afinada.
+
+
+------------------------------------------------------------------------------
+ 2. MARCO DE TRABAJO
+------------------------------------------------------------------------------
+ Roles
+   - Daniel ............ Director del proyecto. Decide y aprueba.
+   - Claude ............ Dirección creativa y técnica. Analiza, propone,
+                         cuestiona y documenta.
+   - IA de desarrollo .. Programa, construye sistemas y escenarios.
+
+ Reglas de Claude
+   1. No aprobar todo: decir cuando algo es aburrido o poco viable.
+   2. Justificar cada recomendación.
+   3. No avanzar sin aprobación en decisiones importantes.
+   4. Evitar contradicciones con un documento de decisiones definitivas.
+   5. Pensar comercialmente: retención, monetización y crecimiento.
+
+ Estructura de documentación
+   00 Marco de trabajo          04 Economía y monetización
+   01 Concepto                  05 Diseño de mapas
+   02 Diseño y mecánicas        06 Sistemas técnicos
+   03 Progresión                07+ Desarrollo y actualizaciones
+ Al final del proyecto se consolida todo en un archivo maestro sin
+ contradicciones ni propuestas descartadas.
+
+
+------------------------------------------------------------------------------
+ 3. DECISIONES APROBADAS (FUENTE DE VERDAD)
+------------------------------------------------------------------------------
+ ID     DECISIÓN                                              ESTADO
+ -----  ----------------------------------------------------  ----------
+ D-01   Objetivo: llegar hasta el francotirador               APROBADO
+ D-02   Relevo inmediato: el corredor que toca al             APROBADO
+        francotirador ocupa su puesto y la pista se reinicia
+ D-03   Si el francotirador elimina a todos, conserva         APROBADO
+        su puesto (ver hallazgo H-01: falta precisar)
+ D-04   Un corredor eliminado reaparece al inicio y puede     APROBADO
+        volver a correr
+ D-05   Invulnerabilidad de 5 segundos tras reaparecer        APROBADO
+        (se recomienda efecto visual: brillo o escudo)
+ D-06   Francotirador con munición limitada y recarga         APROBADO
+ D-07   Cargador de 8 balas                                   APROBADO
+ D-08   Recarga de 5 segundos; no puede disparar mientras     APROBADO
+        recarga
+ D-09   Un solo disparo elimina al corredor                   APROBADO
+ D-10   Si el puesto está vacío, el primero que llega lo      APROBADO
+        ocupa y recibe el rifle único (también con 1 jugador)
+
+ Decisiones descartadas (solo para memoria):
+   - Conquistar el puesto eliminando al francotirador (opción B de D-02).
+   - Eliminación definitiva hasta el próximo ciclo (opción C de D-04).
+   - Disparo ilimitado con enfriamiento y disparo continuo sin recarga.
+
+
+------------------------------------------------------------------------------
+ 4. FLUJO DE UNA RONDA
+------------------------------------------------------------------------------
+ Versión con lo aprobado:
+   1. Un jugador es el francotirador, en su plataforma elevada, con 8/8 balas.
+   2. Los demás aparecen en la salida y corren hacia la plataforma.
+   3. El francotirador dispara; un impacto elimina al corredor.
+   4. El corredor eliminado reaparece al inicio con 5 s de protección.
+   5. Al agotar las 8 balas, el francotirador recarga 5 s sin poder disparar.
+   6. Un corredor toca al francotirador y se convierte en el nuevo francotirador.
+   7. La pista se reinicia y comienza la siguiente ronda.
+
+ Cómo se cierra una ronda: ver H-01 y propuesta P-01.
+
+
+------------------------------------------------------------------------------
+ 5. ROLES DE JUEGO
+------------------------------------------------------------------------------
+ CORREDOR [APROBADO en lo básico]
+   - Objetivo: llegar al francotirador.
+   - Herramientas: coberturas de la pista, momento de la recarga, 5 s de
+     protección al reaparecer.
+   - Riesgo: un disparo lo elimina, pero reaparece (sin tiempo muerto).
+
+ FRANCOTIRADOR [APROBADO en lo básico]
+   - Objetivo: impedir que lo toquen.
+   - Herramientas: rifle de 8 balas, recarga de 5 s, posición elevada.
+   - Riesgo: la recarga lo deja expuesto; tocarlo lo reemplaza.
+
+
+------------------------------------------------------------------------------
+ 6. TABLA DE PARÁMETROS
+------------------------------------------------------------------------------
+ Todos los valores van a un único módulo de configuración para poder
+ balancear sin reescribir código.
+
+ PARÁMETRO                      VALOR             ESTADO
+ -----------------------------  ----------------  --------------------------
+ Balas por cargador             8                 APROBADO
+ Tiempo de recarga              5 s               APROBADO
+ Disparos para eliminar         1                 APROBADO
+ Invulnerabilidad al reaparecer 5 s               APROBADO
+ Cadencia (tiempo entre tiros)  1.2 s             PROPUESTA (P-02)
+ Duración máxima de ronda       120 s             PROPUESTA (P-01)
+ Longitud de pista              500 studs         PROPUESTA (P-03)
+ Velocidad del corredor         16 studs/s        PROPUESTA (valor base Roblox)
+ Jugadores por servidor         12 (probar 8-20)  PROPUESTA (P-07)
+ Radio de captura               por definir       PENDIENTE (P-04)
+
+ Nota: todos los números de PROPUESTA son puntos de partida para pruebas,
+ no verdades. Se ajustarán con partidas reales.
+
+
+------------------------------------------------------------------------------
+ 7. HALLAZGOS DE DISEÑO (PROBLEMAS A RESOLVER)
+------------------------------------------------------------------------------
+ H-01 [CRÍTICO] "Eliminar a todos" ya no tiene sentido tal como está.
+   Como los corredores reaparecen sin límite (D-04), nunca quedan todos
+   eliminados a la vez. Sin otra regla, la ronda no terminaría si nadie
+   llega al francotirador. Necesita una condición de cierre. Ver P-01.
+
+ H-02 Falta la cadencia de disparo.
+   Con 8 balas y un disparo letal, un francotirador que dispara sin pausa
+   podría eliminar a 8 corredores amontonados en pocos segundos. Ver P-02.
+
+ H-03 "Tocar" no está definido.
+   ¿Contacto físico con el modelo, zona alrededor de la plataforma o botón?
+   Ver P-04.
+
+ H-04 La protección de 5 s depende del largo de la pista.
+   A 16 studs/s, 5 s = 80 studs. Si la pista fuera corta, la protección
+   permitiría llegar sin riesgo. La pista debe ser bastante más larga.
+
+ H-05 Inicio de ronda muy ventajoso para el francotirador.
+   Todos los corredores arrancan juntos y son un blanco fácil. Ver P-05.
+
+ H-06 La recarga solo sirve si los corredores se enteran.
+   La plataforma está a cientos de studs; nadie verá la animación. Hay que
+   avisar con sonido y/o indicador en pantalla. Ver P-08.
+
+ H-07 El espacio entre coberturas debe medirse con la recarga.
+   En 5 s un corredor recorre unos 80 studs. Si las coberturas están a más
+   de eso, la recarga no sirve para saltar de una a otra. Ver P-06.
+
+
+------------------------------------------------------------------------------
+ 8. PROPUESTAS COMPLEMENTARIAS (REQUIEREN APROBACIÓN)
+------------------------------------------------------------------------------
+ 8.1  FIN DE RONDA
+ P-01  Condición para que el francotirador "conserve su puesto"
+   Opciones:
+     A) Tiempo límite de ronda (ej. 120 s). Si nadie lo toca, defiende y
+        se reinicia la ronda.
+     B) Cuota de eliminaciones (ej. 20). Al alcanzarla, defiende.
+     C) Vidas limitadas por corredor (contradice D-04).
+   Recomendación: A. Es fácil de entender, garantiza rondas de duración
+   predecible y se puede mostrar un reloj. Se puede sumar un contador de
+   eliminaciones como puntaje, sin que decida la ronda.
+
+ 8.2  DISPARO
+ P-02  Cadencia y tipo de disparo
+   - Cadencia de 1.2 s entre disparos (sensación de rifle de cerrojo).
+     Con 8 balas, un ciclo completo es unos 15 s (9.6 s disparando + 5 s de
+     recarga), un ritmo con ventanas claras para los corredores.
+   - Disparo instantáneo (raycast del servidor) en la primera versión. Un
+     proyectil con tiempo de viaje obliga a anticipar el movimiento, pero es
+     más difícil en móvil; se puede evaluar después.
+   - Trazador visible y sonido para que se vea de dónde y cuándo se disparó.
+
+ 8.3  CAPTURA
+ P-04  Cómo se toca al francotirador
+   - Zona de captura (radio pequeño) alrededor de la plataforma.
+   - Acceso con rampa o escalera clara; la zona final es el tramo más
+     peligroso de la pista.
+   - Gana el primer jugador que active la zona, decidido por el servidor.
+     (En v0.15.0 de prueba el reclamo automatico esta desactivado; el rifle
+     solo se obtiene tocando al NPC de la cima.)
+   - La protección de 5 s NO impide capturar.
+
+ 8.4  DESPUÉS DEL RELEVO
+ P-05  Reinicio de ronda
+   - El ex francotirador vuelve a la salida con protección de 5 s.
+   - Munición del nuevo francotirador: 8/8.
+   - Cuenta regresiva de 5 s antes de empezar; al empezar, todos los
+     corredores reciben la protección de 5 s (coherente con D-05).
+   - Aviso en pantalla para todos: "NUEVO FRANCOTIRADOR: [nombre]".
+
+ 8.5  MAPA Y COBERTURAS (adelanto del Documento 05)
+ P-03  Longitud de pista: 500 studs de inicio, configurable. Con 16 studs/s
+   son unos 31 s corriendo sin parar; con coberturas, 45-60 s por intento.
+ P-06  Coberturas
+   - Tres tipos en la primera versión: muro bajo, cajas, barriles/tubos.
+   - Separación variable de 30 a 60 studs, para que una recarga alcance a
+     cruzar de una a la siguiente.
+   - Tres tramos: Salida (muchas coberturas, para entrar en ritmo), Tramo
+     medio (más abierto, decide quién arriesga) y Zona final (densidad media
+     y la rampa de captura).
+   - Sin coberturas destructibles en la primera versión (menos complejidad).
+   - Coberturas desiguales: algunas cubren a un solo jugador, otras a
+     varios, para que haya decisiones tácticas.
+
+ 8.6  CLARIDAD Y COMODIDAD
+ P-08  Avisos al jugador
+   - Indicador "RECARGANDO" visible para todos, con cuenta de 5 s.
+   - Munición del francotirador visible para todos (ej. "3/8").
+   - Brillo o escudo durante los 5 s de protección, con cuenta atrás.
+   - Barra o minimapa lineal con la posición de cada jugador en la pista.
+ P-09  Controles móviles
+   Gran parte del público de Roblox juega en celular. El francotirador debe
+   poder apuntar y disparar con controles simples (ej. toque para disparar y
+   deslizar para apuntar, con una ayuda de apuntado ligera).
+
+ 8.7  CONTENIDO COMPARTIBLE (clips y streams)
+ P-10  Momentos pensados para clips
+   - Cámara lenta breve al instante del relevo.
+   - Repetición corta de la captura para el resto de jugadores.
+   - Cámara de espectador libre para quien espera su turno en el lobby.
+   - Narrador por texto: "¡Casi lo toca!", "¡Racha de 5 eliminaciones!".
+   - Marcador visible con el francotirador con más rondas defendidas.
+
+ 8.8  PROGRESIÓN Y ECONOMÍA (Documentos 03 y 04, versión mínima)
+ P-11  Una sola moneda y estadísticas simples
+   - Moneda: "Monedas". Se ganan por relevo conseguido (premio mayor), por
+     eliminaciones como francotirador y por defender una ronda completa.
+   - Estadísticas: relevos logrados, eliminaciones, rondas defendidas, mejor
+     racha, tiempo récord de llegada.
+   - Tabla de clasificación global y semanal (genera competencia y retención).
+   - Sin niveles ni habilidades en la primera versión.
+ P-12  Retención ligera (fase posterior)
+   - Premio diario con racha de días.
+   - Títulos y marcos de nombre por logros.
+   - Eventos temporales con pistas decoradas (Halloween, Navidad).
+
+ 8.9  MONETIZACIÓN
+ P-13  Principio: solo cosméticos, nunca ventaja en el juego
+   El rifle y los corredores tienen las mismas estadísticas para todos. Con
+   un solo disparo letal, vender ventajas rompería la competencia.
+   Productos posibles:
+     - Apariencias de rifle (solo visuales) y estelas del disparo.
+     - Efectos del escudo de reaparición.
+     - Efectos de eliminación y animaciones de victoria.
+     - Entrada con anuncio al convertirse en francotirador.
+     - Pase VIP cosmético (nombre dorado, aura, emotes).
+     - Multiplicador de monedas (con cuidado: no debe afectar el combate).
+
+ 8.10 REGLAS ANTIABUSO Y CASOS BORDE
+ P-14  Reglas
+   - Los corredores no chocan entre sí (grupos de colisión), así nadie
+     bloquea el camino de otro.
+   - Si el francotirador se va del juego: se elige un nuevo francotirador al
+     azar entre los corredores y la ronda se reinicia.
+   - Si el francotirador no dispara en 30 s, pierde el puesto (AFK).
+   - Jugador que entra a mitad de ronda: aparece en la salida con 5 s de
+     protección.
+   - Mínimo 2 jugadores; con menos, mensaje "Esperando jugadores".
+   - Dos capturas simultáneas: gana la que el servidor registre primero.
+   - Sin aumentos de velocidad ni teletransportes vendibles.
+ P-07  Tamaño del servidor: 12 jugadores de inicio. Más corredores significa
+   más blancos y más posibilidades de captura; menos significa rondas más
+   tensas. Probar entre 8 y 20.
+
+
+------------------------------------------------------------------------------
+ 9. PLAN TÉCNICO PRELIMINAR (DOCUMENTO 06)
+------------------------------------------------------------------------------
+ Principio: el servidor decide todo lo importante (disparos, eliminaciones,
+ capturas); el cliente solo muestra efectos y envía el pedido de disparo.
+
+ Módulos sugeridos
+   Config ............ Todos los parámetros de la sección 6.
+   RoundManager ...... Estados: Esperando, Cuenta regresiva, En juego, Cierre.
+   RoleService ....... Asigna francotirador y corredores; maneja el relevo.
+   SniperService ..... Munición, cadencia, recarga y disparo con raycast.
+   RunnerService ..... Reaparición en la salida y protección de 5 s.
+   CaptureZone ....... Detecta al primer jugador que entra a la zona.
+   UI ................ Munición, "RECARGANDO", reloj, avisos y minimapa.
+   DataService ....... Monedas y estadísticas (DataStore).
+
+ Estado real de v0.6 (04/12/2026)
+   Implementado:
+     Config, MapBuilder, BuildMapOnStart, RoleService (D-10), WeaponService,
+     CoverDestructionService, CoverDestructionClient y SniperClient.
+     Destrucción progresiva: tres etapas visuales por celda, daño directo a
+     la celda impactada, colapso escalonado y escombros físicos de servidor
+     con presupuesto (80 piezas, conservadas hasta fin de ronda).
+   Ajuste v0.6.1:
+     Astillas más pequeñas (ShardBaseSizeFactor/ShardScale), escombros más
+     pequeños y ligeros (SizeFactor 0,55; Density 0,35) y trazadora de dos
+     capas con destello de impacto animado.
+   Ajuste v0.6.2:
+     Sonido de disparo autoritativo (Weapon.Sound) reproducido en el Handle
+     del rifle, con atenuación 3D, precarga en el cliente y configuración
+     centralizada (ID, volumen, velocidad y distancias).
+   Ajuste v0.6.3:
+     Animación procedural de recarga (Weapon.ReloadAnimation): el rifle baja
+     y se inclina, el cargador sale y vuelve a entrar, vibración al insertar,
+     barra de progreso en el HUD y salida/retorno automático de la mira.
+   Ajuste v0.6.4:
+     La recarga también mueve el cuerpo en tercera persona: hombro y codo
+     derechos acompañan al rifle, el brazo izquierdo va al cargador y vuelve,
+     con cadera y cuello sutiles. Ángulos configurables en ReloadAnimation.Body.
+   Ajuste v0.6.5:
+     Corrección de la recarga en tercera persona: los cambios en C0 no se
+     aplican a articulaciones animadas por el Animator. Ahora el cuerpo se
+     rota con Motor6D.Transform desde PreSimulation, que es el espacio que
+     el Animator respeta. Los brazos ahora sí acompañan la recarga.
+   Ajuste v0.6.6:
+     Corrección del diagnóstico y de la pose: la búsqueda de articulaciones
+     ahora recibe listas de nombres (motor y parte) para cubrir R15 y R6, y
+     acepta Motor6D y Motor. La pose se reconstruye desde la base en cada
+     frame (no se acumula) y se aplica en PreSimulation. Se añade un aviso
+     en Output con las articulaciones encontradas o los motores disponibles
+     para diagnosticar rigs con nombres distintos.
+   Ajuste v0.7.0:
+     Minas explosivas en la pista. MineService las coloca en carriles
+     libres (nunca dentro de una cobertura), con cuerpo metálico, aro y
+     cúpula roja Neon y una PointLight roja que parpadea. Se activan por
+     proximidad, tienen mecha corta (el parpadeo se acelera), explosión
+     con esfera/luz/chispas, daño con radio letal y de caída, y
+     reaparición configurable. Todo el cálculo es del servidor y los
+     números viven en Config.Mine.
+   Ajuste v0.8.0:
+     Agarre y arrastre de coberturas destructibles. Manteniendo E cerca
+     de una caja, muro bajo o barril, el servidor mueve las MISMAS
+     celdas (no un clon). Las celdas siguen ancladas y se trasladan en
+     X/Z conservando su rotación, así que no hay física que pueda
+     despegar, tumbar o disparar la cobertura. Conservan salud por
+     celda, etapas visuales, huecos y colisiones, y se pueden seguir
+     destruyendo mientras se mueven.
+     El servidor valida distancia, límites de la pista, velocidad y
+     solapes (con deslizamiento en X/Z); un agarre por jugador,
+     liberación automática por muerte, distancia o tiempo. El cliente
+     solo pide agarrar/mover/soltar y muestra el aviso en pantalla.
+     Números en Config.Grab; remotes CoverGrabStart/Move/Stop/State.
+    Ajuste v0.8.1:
+     Se elimina el recuadro azul de selección: al acercarse o arrastrar
+     solo aparece el aviso de texto. Así no se tapa la cobertura ni se
+     confunde con una selección de Studio.
+     Las minas también se activan cuando una cobertura o cualquiera de
+     sus escombros entra en contacto con ellas. La comprobación usa un
+     volumen propio (ObjectTriggerRadius/ObjectTriggerHeight) y acepta
+     partes sin colisión, así que las astillas pequeñas también cuentan.
+     Interruptores en Config.Mine: TriggerCovers y TriggerDebris.
+    Ajuste v0.9.0:
+     Sonido de explosión de mina: una pieza invisible en el punto de la
+     detonación reproduce un audio 3D incluido en el cliente de Roblox
+     (Config.Mine.Sound: volumen, velocidad con variación y distancias).
+     La explosión también destruye coberturas: CoverDestruction.ApplyBlast
+     aplica daño radial a cada celda con caída por distancia, reutilizando
+     las etapas visuales, los escombros y el colapso de los disparos. Las
+     celdas del borde solo se agrietan y las cercanas se rompen. Los
+     escombros que ya estaban en el suelo salen despedidos. Todo se
+     configura en Config.Mine.CoverBlast y sigue siendo autoritativo del
+     servidor.
+    Ajuste v0.10.0:
+     Las minas explotan al recibir un disparo del rifle. Las piezas de la
+     mina pasan a CanQuery=true para que el raycast del servidor pueda
+     acertarles; WeaponService reconoce el modelo por el atributo Mine y
+     llama a una BindableFunction MineHit que solo existe en el servidor
+     (el cliente no puede activar minas). La mina usa una mecha corta
+     ShotFuseTime y no reinicia la mecha si ya estaba armada. Números en
+     Config.Mine: Shootable y ShotFuseTime.
+    Ajuste v0.11.0:
+     Más minas: 24 en lugar de 12 (RowSpacing 18 y MaxMines 24), siempre en
+     carriles libres. Las minas vuelven a su sitio 2 minutos después de
+     explotar (Config.Mine.RespawnTime = 120).
+     Restauración de coberturas: al iniciar el servidor se guarda una copia
+     limpia de cada cobertura (con CoverId, sin padre). El primer impacto
+     (disparo o explosión) programa su restauración; pasado
+     Config.Restore.CoverDelay (120 s) se sustituye por la copia, aunque
+     estuviera destruida. Si llega a destruirse, el contador se reinicia
+     para que esté ausente los 2 minutos completos. Si alguien la está
+     arrastrando, espera a que la suelte. Números en Config.Restore.
+    Ajuste v0.12.0:
+     Cola global FIFO de restauración (RestoreQueue): coberturas y minas
+     se apuntan al destruirse y reaparecen en el mismo orden. Una cobertura
+     que solo está dañada conserva su turno desde el primer golpe; si se
+     destruye, se mueve al final y reinicia su contador. Las minas usan
+     Mine.RespawnTime y comparten la misma cola. Entre dos reapariciones
+     se espera Restore.Interval; si el objeto está agarrado, Restore.Retry
+     reintenta sin adelantar a los demás. Números en Config.Restore.
+    Ajuste v0.13.0 (TEMPORAL):
+     NPC de prueba en la cima del puesto (TestNpc.server.luau). Al tocarlo,
+     el jugador pasa a francotirador (relevo inmediato: se le quita el rifle
+     al anterior) y el mapa se reinicia al instante: CoverDestruction.ClearDebris,
+     MapBuilder.resetCovers (todas las coberturas vuelven a su copia limpia y
+     se cancela la cola) y MineReset (BindableFunction solo-servidor que
+     reactiva todas las minas). Números en Config.TestNpc. Se elimina
+     borrando el script o con Config.TestNpc.Enabled = false.
+    Ajuste v0.14.0 (TEMPORAL):
+     El NPC tambien dispara solo al jugador mas cercano con linea de vision,
+     pero apunta mal a proposito: Config.TestNpc.Shooting regula alcance,
+     velocidad de encare, temblor, tolerancia, tiempo de encare, dispersion,
+     retroceso, cadencia y dano. El servidor hace el raycast, aplica
+     TakeDamage, dana coberturas con CoverDestruction.ApplyHit y puede
+     activar minas por MineHit; el cliente solo ve laser, trazadora,
+     fogonazo y sonido.
+    Ajuste v0.15.0 (TEMPORAL):
+     El rifle ya no aparece al reaparecer (Weapon.Testing.GiveOnSpawn = false)
+     ni se reclama al pisar la plataforma (Capture.ClaimOnTouch = false): solo
+     se obtiene tocando al NPC de la cima. Al tocarlo, el jugador pasa a
+     francotirador, el mapa se reinicia (CoverDestruction.ClearDebris,
+     MapBuilder.resetCovers y MineReset) y el NPC se teletransporta a la linea
+     de salida (Config.TestNpc.StartOffset). El modelo no se recrea: PivotTo
+     conserva el torso, la boca del rifle y el bucle de disparo, y lo gira 180
+     grados para mirar hacia la pista.
+    Ajuste v0.16.0:
+     Laser de apuntado visible para todos. Config.Weapon.Laser regula
+     Enabled, OnlyWhenScoped, UpdateRate, Timeout, Color, Transparency,
+     Thickness y el punto de impacto (DotEnabled, DotColor, DotTransparency,
+     DotSize). El cliente envia periodicamente el punto de mira con el
+     RemoteEvent LaserAim; el servidor valida que el jugador tenga el rifle,
+     hace el raycast y mueve una pieza Neon replicada en Workspace.SniperLaser,
+     por lo que el haz se detiene en paredes y coberturas y no puede falsearse
+     desde el cliente. Se apaga al recargar, guardar el rifle, morir o dejar de
+     recibir paquetes. Config.Weapon.MuzzleOffset fija la salida del canon para
+     la trazadora y el laser.
+    Ajuste v0.17.0:
+     Explosion de mina mas grande (Mine.Explosion.Size/Expand/LightRange/
+     SparkCount/SparkDistance y BlastRadius/CoverBlast ampliados). Al detonar,
+     MineService genera una marca en el piso de la pista (MarcasExplosion):
+     cicatriz quemada, anillo, grietas radiales y trozos de concreto
+     fracturados/levantados, mas humo breve. Solo se aplica sobre TrackFloor.
+     Las marcas se limpian al reiniciar minas (MineReset). Configurable en
+     Config.Mine.Crater. El cliente de mira tambien permite cambiar con
+     teclas 1/2/3 y rueda del raton, ademas de T.
+    Ajuste v0.18.0:
+     Cada posicion cuenta cuantas veces exploto una mina en ese mismo lugar.
+     En la explosion
+     N (Config.Mine.Hole.ExplosionCount = 4) se abre un hueco real en el piso:
+     MineService recorta la seccion TrackFloor y deja un vacio por el que el
+     jugador puede caer, con bordes fracturados. Las piezas originales se
+     guardan y se restauran al reiniciar (MineReset/NPC), igual que los
+     crateres visuales. Configurable en Config.Mine.Hole.
+    Ajuste v0.19.0:
+     Las minas ya no reaparecen siempre en el mismo sitio. La colocacion
+     inicial sigue siendo la de siempre (carriles/filas); al reaparecer
+     (respawn) MineService elige una posicion aleatoria libre dentro de
+     Lanes/StartZ-EndZ/RowSpacing. Valida que haya piso debajo (no reaparece
+     sobre huecos) y que no quede encima de otra mina. Si no hay sitio libre,
+     vuelve a su posicion original. Los valores de tiempo/cantidad/dano/radio
+     siguen iguales.
+    Ajuste v0.19.1:
+     Correccion: getCraterFolder se declara antes de isClear (antes se
+     resolvia como global nil y no aparecia ninguna mina). El conteo de
+     explosiones y de huecos se lleva por posicion, no por mina, para que
+     la regla del hueco siga siendo "4 explosiones en el mismo lugar" aunque
+     las minas reaparezcan en sitios aleatorios. check_luau.ps1 detecta ahora
+     llamadas a funciones locales declaradas mas abajo.
+     Ajuste v0.20.0:
+      Sonido de disparo: onFire pasaba una variable "handle" que no existia
+      en su ambito, asi que playShotSound recibia nil y nunca sonaba. Ahora
+      recibe el Tool y busca el Handle dentro; el Sound del Handle se reproduce
+      en el servidor y todos lo oyen en 3D. Laser en tiempo real: el cliente
+      envia el punto de mira en RenderStepped (cada frame) con
+      Weapon.Laser.UpdateRate = 0; el servidor acepta cada paquete y solo
+      aplica un techo de MaxPacketsPerSecond (120). El haz sigue al raton/la
+      mira sin el salto de 20 Hz anterior. check_luau.ps1 cuenta ahora tambien
+      los bloques "do ... end" sueltos.
+     Ajuste v0.21.0:
+      Puesto fijo del francotirador. Config.Weapon.SniperLock concentra todos
+      los valores. El servidor guarda una sola vez WalkSpeed/JumpPower/
+      JumpHeight/AutoRotate/Anchored del personaje, lo inmoviliza al entregar
+      el rifle (WalkSpeed=0, JumpPower=0, AutoRotate=false, Root anclado) y
+      reafirma el bloqueo cada ReapplyInterval. Se libera al quitar el rifle,
+      al morir, al reaparecer o al salir del servidor. El cliente entra en la
+      mira al equipar, ignora clic derecho/Q (aviso "MIRA FIJA - NO PUEDES
+      SALIR"), mantiene la mira durante la recarga y deja el rifle oculto:
+      solo se ve el cargador animado. ShowRifleOnReload permite mostrar el
+      rifle mientras se recarga. Se anaden los parametros en README.
+     Ajuste v0.22.0:
+      Correccion segun-el usuario: no se pierde ni el modelo del rifle ni su
+      animacion de recarga. KeepRifleVisible = true evita que setAim o
+      clearReloadAnimation pongan LocalTransparencyModifier = 1 en el Tool;
+      el cargador animado (magClone) sigue funcionando igual. Ademas la mira
+      queda FIJA hacia la pista: el cliente enlaza applyLockedCamera con
+      BindToRenderStep en prioridad Camera + CameraPriorityOffset, asi
+      sobrescribe la rotacion del raton en el mismo frame sin cambiar a
+      CameraType Scriptable (se conservan brazos y arma en primera persona).
+      El punto mirado se calcula con AimX/AimY/AimZFraction sobre
+      Map.TrackLength. El servidor, ademas de inmovilizar, encara el
+      HumanoidRootPart a ese mismo punto (FaceTrack) y lo reafirma cada
+      ReapplyInterval. ShowRifleOnReload se sustituye por KeepRifleVisible.
+     Ajuste v0.22.1:
+      Correccion de dos problemas: (1) la mira ya no queda congelada por
+      defecto; InitialAimToTrack apunta una vez a la pista al equipar y
+      LockAimToTrack queda en false para que el raton pueda mover la camara.
+      (2) el "sigue corriendo" era la animacion Running: bajar WalkSpeed no
+      basta si el Humanoid ya esta en ese estado. Ahora el servidor desactiva
+      Running/RunningNoPhysics/Climbing/Swimming, fuerza Idle y ancla el
+      root (velocidades a cero). Al soltar el puesto se restauran los estados
+      guardados.
+   Pendiente:
+     RoundManager, SniperService separado, RunnerService, CaptureZone
+     separado, UI de ronda, reaparición con protección y relevo D-02.
+   Nota: la destrucción de coberturas se implementó por celdas (v0.4), el
+   rifle único con primer llegada en v0.5 y la capa progresiva/física en v0.6.
+
+ Notas para la IA de desarrollo
+   - La protección puede usar el objeto ForceField de Roblox con Visible
+     activado. Cuidado: ForceField no frena una eliminación hecha poniendo la
+     vida en 0, así que el código debe comprobar la protección ANTES de
+     eliminar.
+   - Usar grupos de colisión (PhysicsService) para que los corredores no
+     choquen entre sí.
+   - Validar los disparos en el servidor; el cliente no decide impactos.
+   - Mantener un contador de balas en el servidor y replicarlo a todos.
+   - Todo valor numérico se lee de Config, nunca se escribe directo.
+
+
+------------------------------------------------------------------------------
+ 10. PLAN DE PRUEBAS Y MÉTRICAS
+------------------------------------------------------------------------------
+ Qué medir en las pruebas con amigos:
+   - Tiempo medio hasta una captura.
+   - Porcentaje de rondas que terminan por tiempo.
+   - Eliminaciones por ronda y por francotirador.
+   - Cuántas veces reaparece un jugador antes de llegar.
+   - Si los jugadores usan la ventana de recarga o ignoran las coberturas.
+
+ Objetivo orientativo de equilibrio (a validar):
+   - Rondas de 60 a 120 s.
+   - Una captura cada 1 a 3 rondas (ni imposible ni trivial).
+   - Ningún francotirador conserva el puesto indefinidamente.
+
+ Si los resultados fallan, se ajustan primero estos valores, en este orden:
+   cadencia, separación de coberturas, duración de ronda, tamaño del servidor.
+
+
+------------------------------------------------------------------------------
+ 11. HOJA DE RUTA
+------------------------------------------------------------------------------
+ Fase 0  Diseño en papel ........ cerrar decisiones P-01 a P-14.
+ Fase 1  Prototipo mínimo ....... pista con coberturas básicas, rol de
+                                   francotirador, disparo, recarga, relevo y
+                                   reaparición con protección.
+ Fase 2  Prueba con amigos ...... medir y balancear con la sección 10.
+ Fase 3  Pulido ................. avisos, sonidos, efectos, controles móviles.
+ Fase 4  Progresión y tienda .... monedas, estadísticas y cosméticos.
+ Fase 5  Lanzamiento ............ ícono, miniatura, descripción y primeras
+                                   actualizaciones.
+ Fase 6  Crecimiento ............ eventos, nuevas pistas y análisis de datos.
+
+
+------------------------------------------------------------------------------
+ 12. COLA DE DECISIONES (EN ORDEN DE PRIORIDAD)
+------------------------------------------------------------------------------
+ ORDEN  ID     DECISIÓN                         RECOMENDACIÓN
+ -----  -----  -------------------------------  ----------------------------
+ 1      P-01   Condición de fin de ronda        A: tiempo límite de 120 s
+ 2      P-02   Cadencia y tipo de disparo       1.2 s e instantáneo
+ 3      P-04   Zona de captura                  Zona pequeña con rampa
+ 4      P-05   Reinicio tras el relevo          Protección y cuenta regresiva
+ 5      P-03   Longitud de pista                500 studs, configurable
+ 6      P-06   Coberturas                       3 tipos, separación 30-60
+ 7      P-07   Jugadores por servidor           12 de inicio
+ 8      P-08   Avisos en pantalla               Recarga, munición y escudo
+ 9      P-14   Antiabuso y casos borde          Aprobar el paquete
+ 10     P-11   Economía mínima                  Una moneda y estadísticas
+ 11     P-13   Monetización                     Solo cosmética
+ 12     P-09, P-10, P-12   Móvil, clips, retención    Fases posteriores
+
+
+------------------------------------------------------------------------------
+ 13. HISTORIAL DE DOCUMENTOS
+------------------------------------------------------------------------------
+ 00  Marco de trabajo ............ entregado
+ 01  Concepto inicial ............ incluido en este documento
+ 02  Diseño y mecánicas .......... incluido (secciones 3 a 8)
+ 03  Progresión .................. propuesta mínima (P-11, P-12)
+ 04  Economía y monetización ..... propuesta mínima (P-11, P-13)
+ 05  Diseño de mapas ............. adelanto (P-03, P-06)
+ 06  Sistemas técnicos ........... borrador (sección 9)
+ Los archivos intermedios generados antes de este quedan reemplazados por este
+ documento maestro.
+
+ Cambios en esta versión:
+   v1.0  Consolidación de decisiones D-01 a D-09; hallazgos H-01 a H-07;
+         propuestas P-01 a P-14.
+   v1.1  D-10 aprobado (puesto único y primer llegada); recarga fijada en
+         5 s; estado real del prototipo v0.5 y módulos implementados.
+   v1.1.1 Corrección de controles de apuntar/disparar: el cliente ya no
+         bloquea el input esperando el remote del rol; se añade respaldo
+         de clic y reclamo del puesto por posición.
+   v1.2  Destrucción progresiva v0.6: etapas visuales, daño directo a la
+         celda impactada, colapso por pasos y escombros físicos de servidor
+         con presupuesto y gancho de limpieza al final de ronda.
+   v1.3  Ajuste visual v0.6.1: astillas y escombros más pequeños y ligeros;
+         trazadora de dos capas y destello de impacto animado.
+   v1.4  Sonido de disparo v0.6.2: audio 3D en el Handle del rifle,
+         reproducido por el servidor y precargado por el cliente.
+   v1.5  Animación de recarga v0.6.3: secuencia procedural del rifle y del
+         cargador, barra de progreso y retorno automático a la mira.
+   v1.6  Recarga en tercera persona v0.6.4: brazos, cadera y cuello
+         acompañan la secuencia del rifle y del cargador.
+   v1.7  Recarga en tercera persona v0.6.5: cuerpo animado con
+         Motor6D.Transform en PreSimulation para que el Animator no lo pise.
+   v1.8  Corrección v0.6.6: detección de articulaciones por listas (R15/R6),
+         pose reconstruida desde la base sin acumularse y diagnóstico en
+         Output con los motores encontrados.
+
+==============================================================================
+ FIN DEL DOCUMENTO
+==============================================================================
+
+## v0.24.1 - disparo y movimiento del francotirador solo en torre (2026-04-11)
+- Problema reportado: al volver al modo "bloqueado" (v0.24.0) el jugador no podia disparar/moverse como queria.
+- Ajuste: Config.Weapon.SniperLock vuelve a permitir movimiento dentro de la torre sin pisar la pista principal: WalkSpeed=16, JumpPower=0, AnchorRoot=false, DisableRunningState=false, FaceTrack=false, ConfineToTower=true, TowerPadding=1.2, TowerMinYDrop=10, ReapplyInterval=0.1.
+- Se mantiene: ForceScope=true (no salir de mira), KeepRifleVisible=true (rifle/recarga visibles), InitialAimToTrack=true con LockAimToTrack=false (apunta a pista y luego se mueve con raton), GiveOnSpawn=false, Capture.ClaimOnTouch=true, Capture.AllowReliefTouch=true.
+- Sin cambios de logica de disparo (WeaponService.onFire sigue siendo autoritativo y no depende de SniperLock). La restriccion de pista es por confinamiento de plataforma (servidor) sobre Config.Map.Sniper.
+- Estado: check/generar/validar pendientes en esta sesion antes de entregar.

@@ -1,0 +1,22 @@
+# Place generado desde src/ con tools/generar_place.ps1
+/build/
+
+# Roblox Studio: bloqueos y autoguardados
+*.rbxl.lock
+*.rbxlx.lock
+*.autosave.rbxl
+*.autosave.rbxlx
+
+# Sistema y editores
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# Configuracion local de Claude Code
+.claude/settings.local.json
+
+# Temporales y registros
+*.tmp
+*.log

@@ -1,0 +1,6 @@
+# Finales de linea LF en el repositorio y en la copia de trabajo
+* text=auto eol=lf
+
+# Formatos binarios de Roblox
+*.rbxl binary
+*.rbxm binary

@@ -1,0 +1,63 @@
+﻿{
+  "name": "Francotirador",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Config": {
+        "$path": "src/ReplicatedStorage/Config.luau"
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "MapBuilder": {
+        "$path": "src/ServerScriptService/MapBuilder.luau"
+      },
+      "RestoreQueue": {
+        "$path": "src/ServerScriptService/RestoreQueue.luau"
+      },
+      "BuildMapOnStart": {
+        "$path": "src/ServerScriptService/BuildMapOnStart.server.luau"
+      },
+      "CoverDestructionService": {
+        "$path": "src/ServerScriptService/CoverDestructionService.luau"
+      },
+      "RoleService": {
+        "$path": "src/ServerScriptService/RoleService.luau"
+      },
+      "WeaponService": {
+        "$path": "src/ServerScriptService/WeaponService.server.luau"
+      },
+      "MineService": {
+        "$path": "src/ServerScriptService/MineService.server.luau"
+      },
+      "CoverGrabService": {
+        "$path": "src/ServerScriptService/CoverGrabService.server.luau"
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "CoverDestructionClient": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/CoverDestructionClient.luau"
+        },
+        "SniperClient": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/SniperClient.client.luau"
+        },
+        "CoverGrabClient": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/CoverGrabClient.client.luau"
+        }
+      }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "FilteringEnabled": true
+      }
+    },
+    "Lighting": {
+      "$className": "Lighting"
+    }
+  }
+}
