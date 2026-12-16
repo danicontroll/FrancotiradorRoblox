@@ -1,6 +1,6 @@
 # Plan v0.25 - Torre, puntos, marcador y explosiones
 
-Estado: fases 0 y 1 implementadas en v0.25.0 (pendiente Play-test en Studio). Fases 2 a 5 sin empezar.
+Estado: fases 0 y 1 implementadas en v0.25.0 y probadas en Studio con 1 y 2 jugadores en v0.25.1 (personajes movidos por script; falta partida real: disparo a rivales, recorrido a pie, tactil). Fases 2 a 5 sin empezar.
 Base revisada: v0.24.2. Revision hecha leyendo el codigo, sin Play-test en Studio.
 Las referencias archivo:linea de la seccion 1 son de v0.24.2.
 Todos los numeros van a `Config.luau` y son puntos de partida para probar.

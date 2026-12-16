@@ -1656,6 +1656,28 @@ local function tryAutoEquip()
 	end
 end
 
+-- Roblox conserva el zoom y la direccion de la camara entre vidas: quien
+-- venia de la torre aparecia en primera persona y de espaldas a la pista.
+local defaultMinZoom = player.CameraMinZoomDistance
+local function faceTrackOnSpawn(character)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	-- Un instante para que la camara ya siga al personaje nuevo.
+	task.wait(0.1)
+	local camera = workspace.CurrentCamera
+	if not root or not camera or equipped or player.Character ~= character then
+		return
+	end
+
+	local distance = (Config.Runner and Config.Runner.CameraDistance) or 12
+	-- Subir el zoom minimo aleja la camara; despues se devuelve el limite
+	-- para que el jugador pueda acercarla si quiere.
+	player.CameraMinZoomDistance = distance
+	local eye = root.Position + Vector3.new(0, distance * 0.4, -distance)
+	camera.CFrame = CFrame.lookAt(eye, root.Position + Vector3.new(0, 1.5, 0))
+	task.wait(0.2)
+	player.CameraMinZoomDistance = defaultMinZoom
+end
+
 local function onCharacter(character)
 	removeTowerWalls()
 	setAim(false, true)
@@ -1671,6 +1693,7 @@ local function onCharacter(character)
 	player.CameraMode = Enum.CameraMode.Classic
 
 	watchContainer(character)
+	task.spawn(faceTrackOnSpawn, character)
 
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	if humanoid then

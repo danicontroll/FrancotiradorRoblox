@@ -11,7 +11,7 @@
 
 local Config = {}
 
-Config.Version = "0.25.0"
+Config.Version = "0.25.1"
 
 
 ----------------------------------------------------------------------
@@ -205,6 +205,7 @@ Config.Restore = {
 ----------------------------------------------------------------------
 Config.Runner = {
 	WalkSpeed = 16, -- PROPUESTA (valor base de Roblox)
+	CameraDistance = 12, -- distancia de la camara al aparecer en la salida
 }
 
 

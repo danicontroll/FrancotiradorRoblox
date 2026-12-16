@@ -645,3 +645,8 @@
 - Torre: muros invisibles solo en el cliente del francotirador; el servidor mantiene su limite. La barra de objetos se oculta para que la tecla 1 no guarde el rifle.
 - Proteccion (D-05): SpawnProtection.luau pone un escudo de 5 s al aparecer; rifle y minas lo respetan.
 - Detalle y siguientes fases: docs/PLAN_v0.25.md. Estado: check/generar/validar OK; Play-test pendiente.
+
+## v0.25.1 - camara al volver a la salida y Play-test (2026-12-16)
+- Problema visto en Studio: quien venia de la torre reaparecia en primera persona y de espaldas a la pista.
+- Ajuste: SniperClient (faceTrackOnSpawn) coloca la camara detras, mirando a la pista, al aparecer. Distancia en Config.Runner.CameraDistance=12.
+- Play-test en Studio con 2 jugadores y script temporal de servidor: 32 de 32 comprobaciones OK (puesto, limites, relevo unico, gracia, inactividad, escudo, minas, limpieza). Personajes movidos por script; falta partida real (disparo a rivales, recorrido a pie, tactil).

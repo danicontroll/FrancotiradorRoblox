@@ -3,7 +3,7 @@
 Prototipo jugable de Roblox (Luau). Fuente de verdad del gameplay: `src/ReplicatedStorage/Config.luau`. 
 **Regla:** no hardcodear numeros de gameplay; cambiar valores en `Config`.
 
-## Estado actual (v0.25.0)
+## Estado actual (v0.25.1)
 - Mapa 500 studs con puesto elevado (`Config.Map`).
 - Rifle de francotirador: 8 balas, recarga 5s, 3 miras (4x/8x/12x), laser replicado, sonido 3D.
 - La franco **no** aparece al reaparecer (`Weapon.Testing.GiveOnSpawn=false`).
