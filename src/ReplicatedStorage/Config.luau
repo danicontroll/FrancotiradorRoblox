@@ -11,7 +11,7 @@
 
 local Config = {}
 
-Config.Version = "0.29.0"
+Config.Version = "0.30.0"
 
 
 ----------------------------------------------------------------------
@@ -380,6 +380,9 @@ Config.Weapon = {
 	-- Punto de salida del canon respecto al Handle (studs). Lo usan la
 	-- trazadora del disparo y el laser de apuntado.
 	MuzzleOffset = 4.2,
+
+	-- Segundos que se recuerdan las teclas al tomar el puesto (PC).
+	ControlsHintTime = 8,
 
 	-- Puesto de francotirador: al recibir el rifle queda en mira, puede
 	-- moverse SOLO dentro del espacio de la torre/plataforma y no puede
@@ -866,6 +869,38 @@ Config.Grab = {
 	DragText = "Suelta E para colocar",
 	HintColor = Color3.fromRGB(120, 220, 255),
 	HintTextColor = Color3.fromRGB(235, 245, 255),
+	TouchDragText = "Camina para llevarla",
+}
+
+
+----------------------------------------------------------------------
+-- MOVILES Y TABLETAS
+----------------------------------------------------------------------
+-- Solo se aplica a quien juega con el dedo (TouchControls).
+Config.Mobile = {
+	-- Roblox gira la camara lo mismo con zoom que sin el: con la mira 12x un
+	-- roce daba media vuelta. Aqui el giro baja con el zoom y ademas se
+	-- multiplica por este valor. Mas alto = mas rapido.
+	AimSensitivity = 0.35,
+	LaserInterval = 1 / 30, -- segundos entre envios del laser (ahorra red)
+	EffectsScale = 0.5, -- parte de humo, chispas, astillas y crateres
+	GrabDistance = 8, -- a que distancia por delante se lleva la cobertura
+	GrabTurnStep = 25, -- grados que adelanta la cobertura al girar con ella
+	TabletScale = 1.5, -- tamano de los botones en pantallas grandes
+}
+
+
+----------------------------------------------------------------------
+-- INSTRUCCIONES AL EMPEZAR
+----------------------------------------------------------------------
+Config.Instructions = {
+	Enabled = true,
+	ClosedRemote = "InstructionsClosed",
+	-- Tope de lectura. Hasta entonces el escudo de salida se mantiene,
+	-- salvo que el jugador cierre el panel o salga a la pista.
+	MaxTime = 45,
+	CloseDistance = 10, -- studs que se puede mover antes de que se cierre
+	MaxScale = 1.5, -- ampliacion maxima del panel en pantallas grandes
 }
 
 

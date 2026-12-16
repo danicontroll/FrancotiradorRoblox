@@ -26,6 +26,7 @@ local mineConfig = Config.Mine
 local explosion = mineConfig.Explosion
 local shake = mineConfig.Shake
 local crater = mineConfig.Crater
+local effectCount = require(script.Parent:WaitForChild("TouchControls")).effectCount
 
 local player = Players.LocalPlayer
 local rng = Random.new()
@@ -194,7 +195,7 @@ local function buildRig(index)
 		Acceleration = Vector3.new(0, -70, 0),
 	})
 
-	for i = 1, explosion.ChunkCount do
+	for i = 1, effectCount(explosion.ChunkCount) do
 		rig.chunks[i] = {
 			part = newPart("Trozo", model, {
 				Material = Enum.Material.Concrete,
@@ -310,9 +311,9 @@ local function playExplosion(position, floorY)
 	rig.light.Brightness = explosion.LightBrightness
 	tween(rig.light, explosion.LightTime, { Brightness = 0 })
 
-	rig.flames:Emit(explosion.FlameCount)
-	rig.smoke:Emit(explosion.SmokeCount)
-	rig.sparks:Emit(explosion.SparkCount)
+	rig.flames:Emit(effectCount(explosion.FlameCount))
+	rig.smoke:Emit(effectCount(explosion.SmokeCount))
+	rig.sparks:Emit(effectCount(explosion.SparkCount))
 	launchChunks(rig, position, floorY)
 
 	if rig.sound then
@@ -599,7 +600,7 @@ local function spawnCrater(position, floorHit)
 
 	model.Parent = craterFolder
 	table.insert(craters, { model = model, position = position })
-	if #craters > crater.MaxCount then
+	if #craters > effectCount(crater.MaxCount) then
 		fadeCrater(table.remove(craters, 1))
 	end
 end

@@ -71,7 +71,13 @@
         },
         "ExplosionClient": {
           "$path": "src/StarterPlayer/StarterPlayerScripts/ExplosionClient.client.luau"
-        }
+        },
+          "TouchControls": {
+            "$path": "src/StarterPlayer/StarterPlayerScripts/TouchControls.luau"
+          },
+          "InstructionsClient": {
+            "$path": "src/StarterPlayer/StarterPlayerScripts/InstructionsClient.client.luau"
+          }
       }
     },
     "Workspace": {

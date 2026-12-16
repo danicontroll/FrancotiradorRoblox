@@ -5,6 +5,8 @@
 	Permite agarrar y arrastrar coberturas destructibles manteniendo E
 	cerca de una caja, un muro bajo o un barril.
 
+	  - En movil: el boton AGARRAR la coge y la suelta, y la cobertura va
+	    por delante del personaje mientras camina.
 	  - Solo pide al servidor: agarrar, mover y soltar.
 	  - Mueve el raton y la cobertura sigue el punto del suelo.
 	  - Muestra un aviso y un recuadro azul sobre la cobertura.
@@ -23,6 +25,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local grab = Config.Grab
+local TouchControls = require(script.Parent:WaitForChild("TouchControls"))
 
 if not grab.Enabled then
 	return
@@ -98,6 +101,7 @@ local keyDown = false
 local lastSent = 0
 local lastTarget = nil
 local lastHint = 0
+local grabButton = nil -- boton tactil
 
 
 ----------------------------------------------------------------------
@@ -217,7 +221,42 @@ local function findNearestCover()
 end
 
 
+-- Para quien juega sin raton: la cobertura va por delante del personaje.
+-- Gira en arco a su alrededor y se para en el borde de la pista; si lo
+-- atravesara, la fisica lo lanzaria por los aires.
+local function pointInFront(root, model, planeY)
+	local mobile = Config.Mobile
+	local offset = getCoverCenter(model) - root.Position
+	local look = root.CFrame.LookVector
+	local current = math.atan2(offset.X, offset.Z)
+	local turn = (math.atan2(look.X, look.Z) - current + math.pi) % (2 * math.pi) - math.pi
+	local maxTurn = math.rad(mobile.GrabTurnStep)
+	local angle = current + math.clamp(turn, -maxTurn, maxTurn)
+
+	local halfWidth = Config.Map.TrackWidth / 2 - grab.TrackMargin
+	local point = Vector3.new(
+		math.clamp(root.Position.X + math.sin(angle) * mobile.GrabDistance, -halfWidth, halfWidth),
+		planeY,
+		math.clamp(root.Position.Z + math.cos(angle) * mobile.GrabDistance, grab.MinZ, grab.MaxZ)
+	)
+	local gap = Vector3.new(point.X - root.Position.X, 0, point.Z - root.Position.Z).Magnitude
+	if gap < mobile.GrabDistance - 1 then
+		return nil
+	end
+	return point
+end
+
+
 local function refreshHint()
+	if TouchControls.isTouch() then
+		hint.Visible = dragging ~= nil
+		hint.Text = grab.TouchDragText
+		hint.TextColor3 = grab.HintColor
+		grabButton.Text = dragging and "SOLTAR" or "AGARRAR"
+		grabButton.Visible = dragging ~= nil or pending ~= nil or findNearestCover() ~= nil
+		return
+	end
+
 	if dragging then
 		hint.Text = grab.DragText
 		hint.TextColor3 = grab.HintColor
@@ -260,14 +299,7 @@ end
 ----------------------------------------------------------------------
 -- Entrada
 ----------------------------------------------------------------------
-UserInputService.InputBegan:Connect(function(input, processed)
-	if processed then
-		return
-	end
-	if input.KeyCode ~= grab.Key then
-		return
-	end
-
+local function requestGrab()
 	keyDown = true
 	if dragging or pending then
 		return
@@ -280,7 +312,27 @@ UserInputService.InputBegan:Connect(function(input, processed)
 
 	pending = model
 	GrabStart:FireServer(model)
+end
+
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if not processed and input.KeyCode == grab.Key then
+		requestGrab()
+	end
 end)
+
+
+-- A la izquierda del boton de saltar de Roblox.
+grabButton = TouchControls.addButton(
+	"Agarrar", "AGARRAR", 74, 115, 20, Color3.fromRGB(40, 110, 170),
+	function()
+		if dragging then
+			releaseLocal(true)
+		else
+			requestGrab()
+		end
+	end
+)
 
 
 UserInputService.InputEnded:Connect(function(input)
@@ -384,11 +436,16 @@ RunService.RenderStepped:Connect(function()
 
 	-- Punto del suelo bajo el raton, a la altura de la cobertura.
 	local planeY = dragging.y + grab.Lift
-	local point = rayPointOnPlane(planeY)
+	local point
+	if TouchControls.isTouch() then
+		point = pointInFront(root, dragging.model, planeY)
+	else
+		point = rayPointOnPlane(planeY)
+		point = point and point + dragging.offset
+	end
 	if not point then
 		return
 	end
-	point += dragging.offset
 
 	local playerFlat = Vector3.new(root.Position.X, point.Y, root.Position.Z)
 	local delta = point - playerFlat

@@ -29,6 +29,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local weapon = Config.Weapon
 local combat = Config.Combat
 local mapConfig = Config.Map
+local TouchControls = require(script.Parent:WaitForChild("TouchControls"))
 -- Puesto fijo: mientras el rifle este equipado la mira no se puede cerrar.
 local sniperLock = weapon.SniperLock or {}
 local scopeLocked = sniperLock.Enabled ~= false and sniperLock.ForceScope == true
@@ -175,7 +176,9 @@ end
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "SniperHUD"
 screenGui.ResetOnSpawn = false
-screenGui.IgnoreGuiInset = true
+-- Toda la pantalla, tambien bajo la muesca: si no, las barras de la mira
+-- dejan ver el mapa por los lados en los moviles.
+screenGui.ScreenInsets = Enum.ScreenInsets.None
 screenGui.DisplayOrder = 10
 screenGui.Parent = playerGui
 
@@ -338,8 +341,8 @@ local roleLabel = newLabel(
 	screenGui,
 	"AnuncioRol",
 	"",
-	UDim2.fromOffset(640, 42),
-	UDim2.new(0.5, -320, 0, 40),
+	UDim2.fromOffset(640, 28),
+	UDim2.new(0.5, -320, 0, 62), -- debajo del nombre de la mira
 	22,
 	Color3.fromRGB(255, 214, 110),
 	Enum.Font.GothamBold,
@@ -365,7 +368,7 @@ local controlsLabel = newLabel(
 	Enum.TextXAlignment.Center
 )
 controlsLabel.Visible = false
-controlsLabel.ZIndex = 0
+controlsLabel.ZIndex = 13 -- sobre las barras negras de la mira
 
 -- Aviso corto de por que no sale el disparo (sin balas, recargando...).
 local shotToast = newLabel(
@@ -574,9 +577,9 @@ end
 -- Layout del overlay (ventana cuadrada centrada)
 ----------------------------------------------------------------------
 local function layoutScope()
-	local viewport = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-	-- El ScreenGui usa IgnoreGuiInset: sus coordenadas coinciden con el
-	-- viewport 3D, asi que las barras cubren toda la pantalla.
+	-- El ScreenGui ocupa toda la pantalla. ViewportSize no sirve: en los
+	-- moviles con muesca es mas estrecho y la mira quedaba descentrada.
+	local viewport = screenGui.AbsoluteSize
 	local side = math.min(viewport.X, viewport.Y) * 0.92
 	local x = (viewport.X - side) / 2
 	local y = (viewport.Y - side) / 2
@@ -679,6 +682,8 @@ end
 -- CameraType = Scriptable porque quitaria brazos y arma en primera persona.
 local LOCK_CAMERA_STEP = "SniperLockCamera"
 local lockCameraBound = false
+-- Ultima orientacion con mira en movil (ver scaleTouchAim).
+local lastTouchAim = nil
 
 local function getTrackAimCFrame()
 	local character = player.Character
@@ -712,8 +717,40 @@ local function applyInitialAim()
 	local cframe = camera and getTrackAimCFrame()
 	if cframe then
 		camera.CFrame = cframe
+		lastTouchAim = nil
 	end
 end
+
+-- Roblox no rebaja el giro tactil al hacer zoom. Se corrige aqui, justo
+-- despues de su camara: solo se deja pasar la parte del giro que
+-- corresponde al zoom de la mira. Su camara parte de este resultado en el
+-- siguiente frame, asi que no hay saltos.
+local function scaleTouchAim()
+	local camera = workspace.CurrentCamera
+	if not (camera and equipped and aiming and TouchControls.isTouch()) then
+		lastTouchAim = nil
+		return
+	end
+
+	local rotation = camera.CFrame.Rotation
+	if lastTouchAim then
+		local amount = math.clamp(
+			currentScopeData().Zoom / defaultFov * Config.Mobile.AimSensitivity, 0, 1
+		)
+		local oldPitch, oldYaw = lastTouchAim:ToOrientation()
+		local pitch, yaw = rotation:ToOrientation()
+		local turn = (yaw - oldYaw + math.pi) % (2 * math.pi) - math.pi
+		rotation = CFrame.fromOrientation(
+			oldPitch + (pitch - oldPitch) * amount, oldYaw + turn * amount, 0
+		)
+		camera.CFrame = CFrame.new(camera.CFrame.Position) * rotation
+	end
+	lastTouchAim = rotation
+end
+
+RunService:BindToRenderStep(
+	"SniperTouchAim", Enum.RenderPriority.Camera.Value + 1, scaleTouchAim
+)
 
 local function applyLockedCamera()
 	if not (scopeLocked and sniperLock.LockAimToTrack == true and equipped and aiming) then
@@ -778,8 +815,8 @@ local function setAim(on, force)
 		scopeOverlay.Visible = false
 		scopeAmmoLabel.Visible = false
 		crosshair.Visible = equipped
-		hud.Visible = equipped
-		controlsLabel.Visible = equipped
+		hud.Visible = equipped and not TouchControls.isTouch()
+		controlsLabel.Visible = equipped and not TouchControls.isTouch()
 		hideToolParts(false)
 	end
 end
@@ -1239,10 +1276,7 @@ local function getAimPoint()
 	end
 	-- Siempre al centro de la pantalla: el punto de mira y el disparo
 	-- tienen que coincidir, tanto sin apuntar como con la mira puesta.
-	-- Con IgnoreGuiInset, GUI y viewport comparten coordenadas.
-	local viewport = camera.ViewportSize
-	local ray = camera:ViewportPointToRay(viewport.X / 2, viewport.Y / 2)
-	return ray.Origin + ray.Direction * 4000
+	return camera.CFrame.Position + camera.CFrame.LookVector * 4000
 end
 
 
@@ -1273,9 +1307,13 @@ if laser and laser.Enabled ~= false and LaserAimEvent then
 			return
 		end
 
-		if interval > 0 then
+		local minInterval = interval
+		if TouchControls.isTouch() then
+			minInterval = math.max(interval, Config.Mobile.LaserInterval)
+		end
+		if minInterval > 0 then
 			local now = os.clock()
-			if active and now - lastSend < interval then
+			if active and now - lastSend < minInterval then
 				return
 			end
 			lastSend = now
@@ -1366,6 +1404,33 @@ inputHandlers.scopeStep = function(direction)
 	local count = #weapon.Scopes
 	local nextIndex = ((currentScope - 1 + direction) % count) + 1
 	applyScope(nextIndex)
+end
+
+-- Botones tactiles, en la esquina del boton de saltar: Roblox lo esconde
+-- porque el francotirador no puede saltar.
+local touchButtons = {
+	TouchControls.addButton("Disparar", "DISPARAR", 88, 20, 16, Color3.fromRGB(190, 50, 40), requestFire),
+	TouchControls.addButton("Recargar", "RECARGAR", 66, 118, 16, Color3.fromRGB(150, 105, 30), inputHandlers.reload),
+	TouchControls.addButton("Mira", "MIRA", 66, 31, 114, Color3.fromRGB(40, 110, 170), inputHandlers.scope),
+}
+
+local function setTouchButtons(visible)
+	for _, button in ipairs(touchButtons) do
+		button.Visible = visible
+	end
+end
+
+-- Al tomar el puesto se recuerdan las teclas unos segundos.
+local controlsToken = 0
+local function showControls()
+	controlsToken += 1
+	local token = controlsToken
+	controlsLabel.Visible = not TouchControls.isTouch()
+	task.delay(weapon.ControlsHintTime, function()
+		if token == controlsToken and aiming then
+			controlsLabel.Visible = false
+		end
+	end)
 end
 
 
@@ -1479,9 +1544,11 @@ local function onEquipped(tool)
 		end
 	end
 
-	hud.Visible = true
+	-- En movil las balas ya se ven dentro de la mira.
+	hud.Visible = not TouchControls.isTouch()
 	scopeLabel.Visible = true
-	controlsLabel.Visible = not aiming
+	setTouchButtons(true)
+	showControls()
 	crosshair.Visible = not aiming
 	if RequestStateEvent then
 		RequestStateEvent:FireServer()
@@ -1505,6 +1572,7 @@ local function onUnequipped(tool)
 		currentTool = nil
 	end
 	equipped = false
+	setTouchButtons(false)
 	hud.Visible = false
 	scopeLabel.Visible = false
 	controlsLabel.Visible = false
@@ -1556,7 +1624,12 @@ local function watchTool(tool)
 	tool.Unequipped:Connect(function()
 		onUnequipped(tool)
 	end)
-	tool.Activated:Connect(requestFire)
+	tool.Activated:Connect(function()
+		-- Con el dedo, tocar la pantalla es apuntar: dispara el boton.
+		if not TouchControls.isTouch() then
+			requestFire()
+		end
+	end)
 
 	print("[SniperClient] Rifle detectado en el jugador.")
 
@@ -1685,6 +1758,7 @@ local function onCharacter(character)
 	equipped = false
 	currentTool = nil
 	aiming = false
+	setTouchButtons(false)
 	hud.Visible = false
 	scopeLabel.Visible = false
 	controlsLabel.Visible = false
@@ -1708,7 +1782,6 @@ end
 ----------------------------------------------------------------------
 -- Conexiones
 ----------------------------------------------------------------------
-local cameraConnection = nil
 local function bindCamera()
 	local cam = workspace.CurrentCamera
 	if not cam then
@@ -1717,13 +1790,10 @@ local function bindCamera()
 	if not aiming then
 		defaultFov = cam.FieldOfView
 	end
-	if cameraConnection then
-		cameraConnection:Disconnect()
-	end
-	cameraConnection = cam:GetPropertyChangedSignal("ViewportSize"):Connect(layoutScope)
-	layoutScope()
 end
 
+screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutScope)
+layoutScope()
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera)
 bindCamera()
 
@@ -1788,7 +1858,7 @@ if ShotResult then
 		elseif reason == "recargando" then
 			showShotToast("RECARGANDO...")
 		elseif reason == "sin-balas" then
-			showShotToast("SIN BALAS - PULSA R")
+			showShotToast(TouchControls.isTouch() and "SIN BALAS - TOCA RECARGAR" or "SIN BALAS - PULSA R")
 		elseif reason == "cadencia" then
 			showShotToast("ESPERA UN MOMENTO")
 		elseif reason == "sin-personaje" or reason == "sin-humanoid" then

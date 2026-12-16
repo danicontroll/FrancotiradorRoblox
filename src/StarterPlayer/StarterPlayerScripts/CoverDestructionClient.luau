@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local destruction = Config.Destruction
+local TouchControls = require(script.Parent:WaitForChild("TouchControls"))
 
 local remotes = ReplicatedStorage:WaitForChild("SniperRemotes")
 local CoverImpact = remotes:WaitForChild(destruction.RemoteName or "CoverImpact")
@@ -337,7 +338,7 @@ local function handleImpact(payload)
 	local cellCount = if typeof(cells) == "table" then #cells else 0
 
 	-- Astillas: una tanda por cada celda destruida, con su geometria.
-	local available = (destruction.MaxActiveGrains or 180) - #activeGrains
+	local available = TouchControls.effectCount(destruction.MaxActiveGrains or 180) - #activeGrains
 	if payload.phase ~= "gone" and available > 0 and cellCount > 0 then
 		for _, cellData in ipairs(cells) do
 			if available <= 0 then
@@ -354,7 +355,7 @@ local function handleImpact(payload)
 	end
 
 	-- Polvo: si hay celdas, nace desde cada una. Si no, desde el impacto.
-	local dustBudget = (destruction.MaxActiveDust or 56) - #activeDust
+	local dustBudget = TouchControls.effectCount(destruction.MaxActiveDust or 56) - #activeDust
 	if dustBudget > 0 and cellCount > 0 then
 		local perCell = math.max(1, math.floor((tonumber(payload.dust) or settings.DustPerHit) / cellCount))
 		for _, cellData in ipairs(cells) do

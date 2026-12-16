@@ -17,6 +17,9 @@ Este documento amplia el README. El comportamiento real se define en `src/Replic
 | Cambiar mira (4x/8x/12x) | T, o 1/2/3 |
 | Recargar | R |
 | Agarrar/arrastrar cobertura | Mantener E (cerca) y mover raton |
+| Ver las instrucciones | H o boton "?" |
+
+En movil: joystick y boton de saltar de Roblox; botones DISPARAR, MIRA y RECARGAR en la torre; AGARRAR/SOLTAR junto a una cobertura, que va por delante al caminar. Tocar la pantalla apunta, no dispara.
 
 ## 3) Configuracion clave (`Config.luau`)
 > Cambiar aqui, no en scripts.
@@ -57,6 +60,10 @@ Este documento amplia el README. El comportamiento real se define en `src/Replic
 - `Push`, `Chain`, `Hole`: empuje, reaccion en cadena y huecos. Cada uno se apaga con `Enabled=false`.
 - `Explosion`, `Shake`, `Crater`, `Sound`: solo aspecto.
 
+### Movil e instrucciones
+- `Config.Mobile.AimSensitivity`: velocidad al apuntar con el dedo. `EffectsScale`: parte de los efectos que se dibuja. `TabletScale`: tamano de los botones en tableta.
+- `Config.Instructions`: tiempo maximo de lectura (`MaxTime`) y distancia que cierra el panel (`CloseDistance`).
+
 ### Mapa / coberturas / minas
 - `Config.Map`: tamano pista, torre/plataforma (`Sniper`), coberturas (`Cover`).
 - `Config.Destruction`: dano por celda, etapas, colapso, escombros, presupuesto de particulas.
@@ -70,6 +77,8 @@ Este documento amplia el README. El comportamiento real se define en `src/Replic
 - `ScoreService.luau`: puntos, relevos y rachas en el servidor (`leaderstats`). `RoleService`, `WeaponService` y `MineService` le avisan. `ScoreClient.client.luau` solo los dibuja.
 - `ScoreStore.luau`: total historico en un OrderedDataStore; siempre suma (IncrementAsync), nunca sobrescribe. Guarda al salir, cada 2 min y al cerrar el servidor. En Studio usa otro almacen (`..._Studio`).
 - `MatchStats.luau`: mide la partida y escribe el informe `[Informe]` cada 5 min y al cerrar. No cambia el juego ni guarda datos de jugadores.
+- `TouchControls.luau`: detecta si se juega con el dedo, crea los botones tactiles y quita el salto automatico de Roblox en movil (saltaba la barandilla y caia al vacio).
+- `InstructionsClient.client.luau`: panel central al entrar. Avisa al servidor al cerrarse y `SpawnProtection` deja entonces 5 s de escudo.
 - `PlayerCollisions.server.luau`: grupo de colision para que los personajes no se estorben.
 - `ScoreboardClient.client.luau`: escribe los dos tableros en cada cliente y resalta la fila propia.
 - `WeaponService.server.luau`: crea Tool rifle, entrega/retira, valida disparos (raycast), aplica dano/destruccion, maneja laser/sonido y confinamiento/lock del francotirador.

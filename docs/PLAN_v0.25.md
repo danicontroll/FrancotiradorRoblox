@@ -1,6 +1,6 @@
 # Plan v0.25 - Torre, puntos, marcador y explosiones
 
-Estado: fases 0 y 1 implementadas en v0.25.0 y probadas en Studio con 1 y 2 jugadores en v0.25.1 (personajes movidos por script; falta partida real: tactil y varios jugadores). Fase 2 implementada y probada en v0.26.0. Fase 3 implementada en v0.27.0 y probada con un almacen simulado; falta comprobar el guardado real con el juego publicado. Fase 4 implementada y probada en v0.28.0. Fase 5 preparada en v0.29.0 (informe de partida y hasta 30 personas por servidor); falta la partida real.
+Estado: fases 0 y 1 implementadas en v0.25.0 y probadas en Studio con 1 y 2 jugadores en v0.25.1 (personajes movidos por script; falta partida real: tactil y varios jugadores). Fase 2 implementada y probada en v0.26.0. Fase 3 implementada en v0.27.0 y probada con un almacen simulado; falta comprobar el guardado real con el juego publicado. Fase 4 implementada y probada en v0.28.0. Fase 5 preparada en v0.29.0 (informe de partida y hasta 30 personas por servidor); falta la partida real. Movil e instrucciones al empezar: v0.30.0, probado en el simulador de Studio; falta un telefono real.
 Base revisada: v0.24.2. Revision hecha leyendo el codigo, sin Play-test en Studio.
 Las referencias archivo:linea de la seccion 1 son de v0.24.2.
 Todos los numeros van a `Config.luau` y son puntos de partida para probar.
@@ -125,6 +125,6 @@ Si el francotirador domina, ajustar en este orden: `FireRate`, separacion de cob
 ## 4) Sugerencias adicionales
 - Aviso grande "RECARGANDO" para todos los corredores: es su ventana para avanzar y hoy solo la ve el francotirador.
 - Barra lateral con la posicion de cada corredor en la pista.
-- Controles tactiles: arrastrar coberturas depende hoy de la tecla E.
+- (Hecho en v0.30.0) Controles tactiles: arrastrar coberturas dependia de la tecla E.
 - Que los puntos compren solo apariencia (rifle, estela, efecto de explosion), nunca ventaja.
 - Limite opcional de permanencia (por ejemplo 3 minutos) si en las pruebas alguien acapara la torre. No esta en el plan base porque contradice la regla de "solo sale si lo tocan".

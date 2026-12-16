@@ -675,3 +675,9 @@
 - Salida de 50x14 studs, personajes sin choque entre si, proteccion del nuevo francotirador que crece con la gente y reparacion de la pista como mucho cada 20 s.
 - MatchStats: duracion del puesto y motivo del cambio, puntos por minuto de cada rol, causas y zonas de muerte.
 - Play-test en Studio con 8 clientes (no se ha probado con mas): salida repartida, sin choques, relevos con multitud e informe OK.
+
+## v0.30.0 - movil e instrucciones al empezar (2026-12-16)
+- Fallos encontrados en el simulador de movil: un gesto corto giraba la vista unos 90 grados con la mira; no habia forma de recargar, cambiar de mira ni arrastrar coberturas; tocar la pantalla para apuntar disparaba; el salto automatico de Roblox hacia saltar la barandilla y caer; las barras de la mira no cubrian la pantalla con muesca.
+- TouchControls: botones tactiles, giro proporcional al zoom, sin salto automatico, horizontal, efectos a la mitad y laser a 30 envios por segundo como maximo.
+- Instrucciones en el centro al entrar, con escudo mientras se leen (maximo 45 s + 5 s).
+- Play-test: iPhone XR, Galaxy S22 Ultra, iPad Air y PC. Escena: unas 430 piezas, 73 llamadas de dibujo y 25 000 triangulos. Falta un telefono real.

@@ -3,7 +3,9 @@
 Prototipo jugable de Roblox (Luau). Fuente de verdad del gameplay: `src/ReplicatedStorage/Config.luau`. 
 **Regla:** no hardcodear numeros de gameplay; cambiar valores en `Config`.
 
-## Estado actual (v0.29.0)
+## Estado actual (v0.30.0)
+- Instrucciones en el centro al entrar en la partida (`Config.Instructions`), con los controles del dispositivo de cada uno. Se reabren con "?" o H. El escudo de salida dura mientras se leen (maximo 45 s).
+- Se juega en movil y tableta (`Config.Mobile`): botones DISPARAR, MIRA, RECARGAR y AGARRAR, giro de camara rebajado con el zoom, sin salto automatico, efectos a la mitad y pantalla en horizontal.
 - Pensado para mas de 20 personas por servidor (`Config.Server.MaxPlayers = 30`). Los personajes no chocan entre si (`Config.Runner.CollideWithPlayers`).
 - Informe de partida para el equilibrio (`Config.Stats`): en Output o, publicado, en F9 > Log > Server.
 - Mapa 500 studs con puesto elevado (`Config.Map`).
@@ -20,11 +22,32 @@ Prototipo jugable de Roblox (Luau). Fuente de verdad del gameplay: `src/Replicat
 - Coberturas destructibles por celdas + escombros; arrastre con E; restauracion FIFO global a 2 min (`Config.Restore`).
 - Servidor autoritativo (disparo, dano, destruccion, captura, arrastre, minas, laser). Cliente solo input/visual.
 
+## Avance y proximos pasos (2026-12-16)
+Hecho, por orden (detalle en `docs/HISTORIAL_MAESTRO.txt` y en el plan `docs/PLAN_v0.25.md`):
+1. Fases 0 y 1 (v0.25): corregida la carga de RoleService, relevo por contacto, torre cerrada, escudo de salida.
+2. Fase 2 (v0.26): puntos, rachas y marcador.
+3. Fase 3 (v0.27): tableros en la salida y guardado del total.
+4. Fase 4 (v0.28): explosiones nuevas.
+5. Fase 5, preparacion (v0.29): hasta 30 personas por servidor e informe de partida.
+6. Movil e instrucciones (v0.30).
+
+Decisiones del usuario: mas de 20 personas por servidor; el francotirador no sale de la torre hasta que lo tocan, y entonces vuelve a empezar desde la salida.
+
+Sin comprobar todavia (Studio no lo permite):
+- Partida real con 20 o mas personas (probado con 8 clientes en un PC).
+- Movil de verdad: solo se ha usado el simulador de Studio (iPhone XR, Galaxy S22 Ultra, iPad Air). Falta medir fps, calor y comodidad de los botones.
+- Guardado real de puntos: necesita el juego publicado.
+- Que Roblox respete el maximo de 30 al publicar: mirarlo en la configuracion del juego.
+
+Siguiente paso: publicar, jugar al menos 15 minutos con 20 o mas personas, copiar las lineas `[Informe]` (F9 > Log > Server) y ajustar el equilibrio (fase 5). Objetivo: que cada francotirador dure de 1 a 3 minutos y que los dos roles ganen puntos parecidos. Si domina, tocar por este orden: `FireRate`, coberturas del tramo medio, recarga.
+
+Ideas pendientes: aviso "RECARGANDO" para los corredores, barra con la posicion de cada uno en la pista.
+
 ## Estructura
 - `src/` codigo fuente (Rojo/project layout).
   - `src/ReplicatedStorage/Config.luau` **configuracion unica**.
   - `src/ServerScriptService/` logica servidor (`WeaponService`, `RoleService`, `MapBuilder`, `CoverDestructionService`, `MineService`, `CoverGrabService`, `RestoreQueue`, `SpawnProtection`, `ScoreService`, `ScoreStore`, `MatchStats`, `PlayerCollisions`, `BuildMapOnStart`).
-  - `src/StarterPlayer/StarterPlayerScripts/` cliente (`SniperClient`, `CoverDestructionClient`, `CoverGrabClient`, `ScoreClient`, `ScoreboardClient`, `ExplosionClient`).
+  - `src/StarterPlayer/StarterPlayerScripts/` cliente (`SniperClient`, `CoverDestructionClient`, `CoverGrabClient`, `ScoreClient`, `ScoreboardClient`, `ExplosionClient`, `TouchControls`, `InstructionsClient`).
 - `build/Francotirador.rbxlx` place generado (abrir en Roblox Studio). El nombre del archivo es estable.
 - `tools/` scripts PowerShell: generar/validar place y check Luau.
 - `docs/` documentacion extendida.
@@ -41,7 +64,8 @@ Prototipo jugable de Roblox (Luau). Fuente de verdad del gameplay: `src/Replicat
 - Abrir `build/Francotirador.rbxlx` en Roblox Studio > Play.
 - Recorrido normal: corre 500 studs, sube a la torre, entra a la zona de captura y recibes la franco.
 - Prueba rapida de disparo (sin recorrer): en `Config.Weapon.Testing.GiveOnSpawn = true`, Play; volver a `false` al terminar.
-- Controles: click izq disparar, click der/Q mira (bloqueada como francotirador), T o 1/2/3 mira, R recargar, E agarrar cobertura.
+- Movil: menu Test > Device Simulator, elegir dispositivo y Play. Caminar con el joystick dibujado: pulsar teclas cambia el juego a modo teclado.
+- Controles PC: click izq disparar, click der/Q mira (bloqueada como francotirador), T o 1/2/3 mira, R recargar, E agarrar cobertura, H instrucciones.
 
 ## Donde tocar que
 - Balance/tiempos/alcances/minas/laser/limites torre: `Config.luau`.
@@ -49,6 +73,8 @@ Prototipo jugable de Roblox (Luau). Fuente de verdad del gameplay: `src/Replicat
 - Captura/relevo de rol: `RoleService.luau` (+ `Config.Capture/Role`).
 - Puntos: `ScoreService.luau` + `ScoreClient.client.luau` (+ `Config.Score`). Guardado y ranking: `ScoreStore.luau`. Tableros: `MapBuilder.luau` (panel) + `ScoreboardClient.client.luau` (texto).
 - Minas: reglas en `MineService.server.luau`; efectos, crateres, parpadeo y sacudida en `ExplosionClient.client.luau` (+ `Config.Mine`).
+- Botones tactiles y ajustes de movil: `TouchControls.luau` (+ `Config.Mobile`); cada boton se crea en el script que lo usa.
+- Texto de las instrucciones: `InstructionsClient.client.luau`; el escudo mientras se leen, en `SpawnProtection.luau`.
 - Mapa/coberturas/zona captura: `MapBuilder.luau` (+ `Config.Map`).
 - Destruccion/restauracion: `CoverDestructionService.luau`, `RestoreQueue.luau`, `MineService.server.luau`.
 
