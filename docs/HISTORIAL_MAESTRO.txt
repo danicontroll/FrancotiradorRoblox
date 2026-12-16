@@ -656,3 +656,9 @@
 - Las minas guardan quien las detono de un disparo; las activadas por proximidad no dan puntos a nadie.
 - leaderstats Puntos y Relevos; ScoreClient.client.luau muestra el total y los avisos.
 - Play-test en Studio con 2 jugadores: 34 de 34 comprobaciones OK, con disparos por el remote real. El escudo frena la bala. Los puntos no se guardan aun (fase 3).
+
+## v0.27.0 - tableros de puntos y guardado (2026-12-16)
+- MapBuilder construye dos paneles junto a la salida (Config.Map.Boards); ScoreboardClient escribe en ellos el top 10 de la partida, quien es el francotirador, el top 10 historico y la fila propia.
+- ScoreStore.luau guarda el total en un OrderedDataStore sumando lo ganado (IncrementAsync): una carga fallida no pisa el total. Guarda al salir, cada 120 s y al cerrar el servidor, con 3 intentos. Studio usa un almacen aparte.
+- Sin publicar el juego no se guarda y el tablero lo indica.
+- Play-test en Studio con almacen simulado: carga, fallos de carga y guardado, ranking en vivo, salida de un jugador y cierre del servidor OK. Falta probar el DataStore real con el juego publicado.

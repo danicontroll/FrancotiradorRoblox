@@ -18,6 +18,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local ScoreStore = require(script.Parent:WaitForChild("ScoreStore"))
 
 local score = Config.Score
 local trackLength = Config.Map.TrackLength
@@ -59,6 +60,7 @@ local function award(player, amount, text)
 		return
 	end
 	record.points.Value += amount
+	ScoreStore.add(player, amount)
 	NoticeEvent:FireClient(player, amount, text)
 end
 
@@ -111,6 +113,8 @@ end
 -- puesto, asi que cada cambio la reinicia.
 function ScoreService.setSniper(player)
 	sniper = player
+	-- Lo lee el tablero de la salida, tambien quien entra a mitad de partida.
+	remotes:SetAttribute("FrancotiradorId", player and player.UserId)
 	for _, record in pairs(records) do
 		record.streak = 0
 	end

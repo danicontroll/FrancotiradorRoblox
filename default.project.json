@@ -28,6 +28,9 @@
       "SpawnProtection": {
         "$path": "src/ServerScriptService/SpawnProtection.luau"
       },
+      "ScoreStore": {
+        "$path": "src/ServerScriptService/ScoreStore.luau"
+      },
       "ScoreService": {
         "$path": "src/ServerScriptService/ScoreService.luau"
       },
@@ -56,6 +59,9 @@
         },
         "ScoreClient": {
           "$path": "src/StarterPlayer/StarterPlayerScripts/ScoreClient.client.luau"
+        },
+        "ScoreboardClient": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/ScoreboardClient.client.luau"
         }
       }
     },

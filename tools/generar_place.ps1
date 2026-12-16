@@ -26,6 +26,7 @@ $restoreSrc = Read-Src "src\ServerScriptService\RestoreQueue.luau"
 $destructSrc = Read-Src "src\ServerScriptService\CoverDestructionService.luau"
 $roleSrc   = Read-Src "src\ServerScriptService\RoleService.luau"
 $protectSrc = Read-Src "src\ServerScriptService\SpawnProtection.luau"
+$storeSrc  = Read-Src "src\ServerScriptService\ScoreStore.luau"
 $scoreSrc  = Read-Src "src\ServerScriptService\ScoreService.luau"
 $weaponSrc = Read-Src "src\ServerScriptService\WeaponService.server.luau"
 $mineSrc   = Read-Src "src\ServerScriptService\MineService.server.luau"
@@ -35,6 +36,8 @@ $fxSrc     = Read-Src "src\StarterPlayer\StarterPlayerScripts\CoverDestructionCl
 $grabClientSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\CoverGrabClient.client.luau"
 
 $scoreClientSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\ScoreClient.client.luau"
+
+$boardClientSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\ScoreboardClient.client.luau"
 
 $script:nextReferent = 0
 function New-Ref() { $script:nextReferent++; return "RBX" + $script:nextReferent }
@@ -76,6 +79,7 @@ foreach ($pair in @(
     @("ModuleScript", "CoverDestructionService", $destructSrc),
     @("ModuleScript", "RoleService", $roleSrc),
     @("ModuleScript", "SpawnProtection", $protectSrc),
+    @("ModuleScript", "ScoreStore", $storeSrc),
     @("ModuleScript", "ScoreService", $scoreSrc),
     @("Script", "WeaponService", $weaponSrc),
     @("Script", "MineService", $mineSrc),
@@ -95,7 +99,8 @@ foreach ($pair in @(
     @("ModuleScript", "CoverDestructionClient", $fxSrc),
     @("LocalScript", "SniperClient", $clientSrc),
     @("LocalScript", "CoverGrabClient", $grabClientSrc),
-    @("LocalScript", "ScoreClient", $scoreClientSrc)
+    @("LocalScript", "ScoreClient", $scoreClientSrc),
+    @("LocalScript", "ScoreboardClient", $boardClientSrc)
 )) {
   $ref = New-Ref
   [void]$sb.AppendLine("      <Item class=""$($pair[0])"" referent=""$ref""><Properties><string name=""Name"">$(Esc $pair[1])</string><bool name=""Disabled"">false</bool><ProtectedString name=""Source"">$(CData $pair[2])</ProtectedString></Properties></Item>")

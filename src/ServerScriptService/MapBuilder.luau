@@ -510,6 +510,64 @@ end
 
 
 ----------------------------------------------------------------------
+-- Tableros de puntos
+----------------------------------------------------------------------
+-- Dos paneles fuera de la pista, girados hacia el punto de aparicion. Aqui
+-- solo se construye el panel: el texto lo dibuja ScoreboardClient.
+local function buildBoards(root, config)
+	local boards = config.Map.Boards
+	local folder = newFolder(root, "Tableros")
+	local size = boards.Size
+	local centerY = boards.BaseHeight + size.Y / 2
+	local ghost = { CanCollide = false, CanQuery = false, CanTouch = false }
+
+	-- El corredor mira hacia +Z, asi que su izquierda es +X.
+	for kind, side in pairs({ Partida = 1, Historico = -1 }) do
+		local position = Vector3.new(side * boards.OffsetX, centerY, boards.Z)
+		local cframe = CFrame.lookAt(position, Vector3.new(0, centerY, boards.FaceZ))
+
+		local panel = box(
+			folder,
+			"Tablero_" .. kind,
+			size,
+			cframe,
+			Enum.Material.SmoothPlastic,
+			Color3.fromRGB(14, 17, 23),
+			ghost
+		)
+		panel:SetAttribute("Tablero", kind)
+		CollectionService:AddTag(panel, "ScoreBoard")
+
+		-- Marco: sobresale por los lados y queda detras de la cara escrita.
+		box(
+			folder,
+			"Marco",
+			size + Vector3.new(1.6, 1.6, 0),
+			cframe * CFrame.new(0, 0, 0.3),
+			Enum.Material.Metal,
+			config.Map.RailColor,
+			ghost
+		)
+
+		local postTop = boards.BaseHeight + 1
+		local postBottom = -config.Map.FloorThickness
+		for _, offset in ipairs({ -size.X * 0.35, size.X * 0.35 }) do
+			local top = cframe * Vector3.new(offset, 0, 0.6)
+			box(
+				folder,
+				"PosteTablero",
+				Vector3.new(1.5, postTop - postBottom, 1.5),
+				CFrame.new(top.X, (postTop + postBottom) / 2, top.Z),
+				Enum.Material.Metal,
+				config.Map.RailColor,
+				ghost
+			)
+		end
+	end
+end
+
+
+----------------------------------------------------------------------
 -- Limpieza del escenario por defecto
 ----------------------------------------------------------------------
 local function clearDefaultMap(config)
@@ -795,6 +853,15 @@ function MapBuilder.tagExisting()
 		end
 	end
 
+	local boardFolder = root:FindFirstChild("Tableros")
+	if boardFolder then
+		for _, item in ipairs(boardFolder:GetChildren()) do
+			if item:GetAttribute("Tablero") then
+				CollectionService:AddTag(item, "ScoreBoard")
+			end
+		end
+	end
+
 	local post = root:FindFirstChild("PuestoFrancotirador")
 	if post then
 		for _, item in ipairs(post:GetChildren()) do
@@ -842,6 +909,7 @@ function MapBuilder.build(force)
 	buildCovers(root, config)
 	local platformZ, platformY = buildSniperPost(root, config)
 	buildSpawn(root, config)
+	buildBoards(root, config)
 
 	local total = #root:GetDescendants()
 	print(string.format(

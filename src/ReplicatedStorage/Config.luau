@@ -11,7 +11,7 @@
 
 local Config = {}
 
-Config.Version = "0.26.0"
+Config.Version = "0.27.0"
 
 
 ----------------------------------------------------------------------
@@ -272,6 +272,20 @@ Config.Score = {
 	-- Aviso en pantalla
 	NoticeDuration = 2.5, -- segundos que dura cada "+10 ..."
 	MaxNotices = 4, -- avisos a la vez; el mas viejo deja sitio
+
+	-- Total historico (ScoreStore). Solo funciona con el juego publicado.
+	Save = {
+		Enabled = true,
+		-- Cambiar el nombre empieza un ranking nuevo desde cero.
+		StoreName = "PuntosTotales_v1",
+		AutosaveInterval = 120, -- segundos; tambien se guarda al salir
+		Retries = 3, -- intentos por llamada
+		RetryDelay = 2, -- segundos entre intentos
+		CloseTimeout = 25, -- espera maxima al cerrarse el servidor
+		RankingInterval = 60, -- cada cuanto se relee el ranking (segundos)
+		RankingSize = 100, -- puestos que se leen (maximo de Roblox: 100)
+		BoardRows = 10, -- filas de cada tablero
+	},
 }
 
 
@@ -532,6 +546,18 @@ Config.Map = {
 			CoverTypes = { "LowWall", "Crate", "Barrel" },
 			Color = Color3.fromRGB(150, 152, 160),
 		},
+	},
+
+	-- Tableros de puntos, uno a cada lado de la pista y girados hacia la
+	-- salida para verlos nada mas aparecer.
+	Boards = {
+		Size = Vector3.new(44, 34, 1), -- ancho, alto, grosor (studs)
+		OffsetX = 52, -- distancia al centro de la pista
+		Z = 110, -- distancia desde el inicio
+		BaseHeight = 4, -- altura del borde inferior
+		FaceZ = 10, -- punto de la pista al que miran (la salida)
+		PixelsPerStud = 25, -- nitidez del texto
+		UpdateInterval = 1, -- segundos entre actualizaciones
 	},
 
 	-- Puesto del francotirador al final de la pista

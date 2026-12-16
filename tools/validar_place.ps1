@@ -41,6 +41,7 @@ $expected = @(
   @{ Name = "CoverDestructionService"; Class = "ModuleScript"; Path = "src\ServerScriptService\CoverDestructionService.luau" },
   @{ Name = "RoleService";             Class = "ModuleScript"; Path = "src\ServerScriptService\RoleService.luau" },
   @{ Name = "SpawnProtection";         Class = "ModuleScript"; Path = "src\ServerScriptService\SpawnProtection.luau" },
+  @{ Name = "ScoreStore";              Class = "ModuleScript"; Path = "src\ServerScriptService\ScoreStore.luau" },
   @{ Name = "ScoreService";            Class = "ModuleScript"; Path = "src\ServerScriptService\ScoreService.luau" },
   @{ Name = "WeaponService";          Class = "Script";       Path = "src\ServerScriptService\WeaponService.server.luau" },
   @{ Name = "MineService";             Class = "Script";       Path = "src\ServerScriptService\MineService.server.luau" },
@@ -48,7 +49,8 @@ $expected = @(
   @{ Name = "SniperClient";            Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\SniperClient.client.luau" },
   @{ Name = "CoverDestructionClient";  Class = "ModuleScript"; Path = "src\StarterPlayer\StarterPlayerScripts\CoverDestructionClient.luau" },
   @{ Name = "CoverGrabClient";         Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\CoverGrabClient.client.luau" },
-  @{ Name = "ScoreClient";             Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\ScoreClient.client.luau" }
+  @{ Name = "ScoreClient";             Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\ScoreClient.client.luau" },
+  @{ Name = "ScoreboardClient";        Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\ScoreboardClient.client.luau" }
 )
 
 foreach ($item in $expected) {

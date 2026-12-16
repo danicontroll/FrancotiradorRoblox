@@ -1,6 +1,6 @@
 # Plan v0.25 - Torre, puntos, marcador y explosiones
 
-Estado: fases 0 y 1 implementadas en v0.25.0 y probadas en Studio con 1 y 2 jugadores en v0.25.1 (personajes movidos por script; falta partida real: tactil y varios jugadores). Fase 2 implementada y probada en v0.26.0. Fases 3 a 5 sin empezar.
+Estado: fases 0 y 1 implementadas en v0.25.0 y probadas en Studio con 1 y 2 jugadores en v0.25.1 (personajes movidos por script; falta partida real: tactil y varios jugadores). Fase 2 implementada y probada en v0.26.0. Fase 3 implementada en v0.27.0 y probada con un almacen simulado; falta comprobar el guardado real con el juego publicado. Fases 4 y 5 sin empezar.
 Base revisada: v0.24.2. Revision hecha leyendo el codigo, sin Play-test en Studio.
 Las referencias archivo:linea de la seccion 1 son de v0.24.2.
 Todos los numeros van a `Config.luau` y son puntos de partida para probar.
@@ -103,7 +103,7 @@ Listo cuando: cada accion de la tabla suma lo indicado, una sola vez.
 ### Fase 3 - Marcador y guardado
 1. Construir los dos tableros en `MapBuilder` con posicion y tamano en `Config`.
 2. Actualizarlos al cambiar puntos, como maximo una vez por segundo.
-3. Guardado con `UpdateAsync` al salir, cada 2 minutos y al cerrar el servidor, con reintentos. Si la carga falla, no guardar, para no pisar el total.
+3. Guardado con `IncrementAsync` (suma, no sobrescribe) al salir, cada 2 minutos y al cerrar el servidor, con reintentos. Una carga fallida no puede pisar el total.
 4. Ranking historico con `OrderedDataStore`, refrescado cada minuto.
 
 Listo cuando: un jugador nuevo ve ambos tableros al aparecer y su total sigue ahi al volver a entrar.

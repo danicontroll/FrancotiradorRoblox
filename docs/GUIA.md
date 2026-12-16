@@ -48,6 +48,8 @@ Este documento amplia el README. El comportamiento real se define en `src/Replic
 - `ReliefPoints`/`EmptyPostPoints`: relevar al francotirador / ocupar el puesto vacio.
 - `KillPoints`/`KillPointsPerStep`/`MineKillBonus`/`Streaks`: eliminaciones; valen mas cuanto mas avanzo la victima.
 - `NoticeDuration`/`MaxNotices`: avisos en pantalla.
+- `Config.Score.Save`: guardado del total. `StoreName` (cambiarlo empieza un ranking nuevo), `AutosaveInterval`, `RankingInterval`, `BoardRows`.
+- `Config.Map.Boards`: tamano y posicion de los tableros de la salida.
 
 ### Mapa / coberturas / minas
 - `Config.Map`: tamano pista, torre/plataforma (`Sniper`), coberturas (`Cover`).
@@ -60,6 +62,8 @@ Este documento amplia el README. El comportamiento real se define en `src/Replic
 - `RoleService.luau`: asigna/releva francotirador; llama API de `WeaponService` (`give/remove/resetWeapon/setPostVisible`). En cada relevo repara coberturas, minas, crateres y huecos.
 - `SpawnProtection.luau`: escudo al aparecer; rifle y minas lo consultan antes de danar.
 - `ScoreService.luau`: puntos, relevos y rachas en el servidor (`leaderstats`). `RoleService`, `WeaponService` y `MineService` le avisan. `ScoreClient.client.luau` solo los dibuja.
+- `ScoreStore.luau`: total historico en un OrderedDataStore; siempre suma (IncrementAsync), nunca sobrescribe. Guarda al salir, cada 2 min y al cerrar el servidor. En Studio usa otro almacen (`..._Studio`).
+- `ScoreboardClient.client.luau`: escribe los dos tableros en cada cliente y resalta la fila propia.
 - `WeaponService.server.luau`: crea Tool rifle, entrega/retira, valida disparos (raycast), aplica dano/destruccion, maneja laser/sonido y confinamiento/lock del francotirador.
 - `SniperClient.client.luau`: input, camara/mira, HUD, animacion de recarga, solicitud de disparo/laser al servidor.
 - `CoverDestructionService.luau` + `CoverDestructionClient.luau`: dano por celdas y efectos.
@@ -80,6 +84,7 @@ Este documento amplia el README. El comportamiento real se define en `src/Replic
 - **Se sale de la torre / o no se puede mover:** revisar `Weapon.SniperLock.ConfineToTower/WalkSpeed/AnchorRoot` y que la plataforma coincida con `Config.Map.Sniper`.
 - **Cambie codigo pero no pasa nada en Studio:** regenerar+validar el place y abrir el `.rbxlx` nuevo (Studio cachea scripts).
 - **No suben los puntos:** hacen falta 2 jugadores (`Config.Score.MinPlayers`); en Studio, usar el modo Server & Clients.
+- **El tablero dice "Se activa al publicar el juego en Roblox":** es normal en un archivo local. Para probar el guardado en Studio, publicar el juego y activar "Enable Studio Access to API Services" en Game Settings > Security.
 - **Check Luau falla:** suele ser forward-ref de `local function` o sintaxis; corregir antes de generar.
 
 ## 7) Convenciones
