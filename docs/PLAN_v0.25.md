@@ -1,6 +1,6 @@
 # Plan v0.25 - Torre, puntos, marcador y explosiones
 
-Estado: fases 0 y 1 implementadas en v0.25.0 y probadas en Studio con 1 y 2 jugadores en v0.25.1 (personajes movidos por script; falta partida real: tactil y varios jugadores). Fase 2 implementada y probada en v0.26.0. Fase 3 implementada en v0.27.0 y probada con un almacen simulado; falta comprobar el guardado real con el juego publicado. Fases 4 y 5 sin empezar.
+Estado: fases 0 y 1 implementadas en v0.25.0 y probadas en Studio con 1 y 2 jugadores en v0.25.1 (personajes movidos por script; falta partida real: tactil y varios jugadores). Fase 2 implementada y probada en v0.26.0. Fase 3 implementada en v0.27.0 y probada con un almacen simulado; falta comprobar el guardado real con el juego publicado. Fase 4 implementada y probada en v0.28.0. Fase 5 sin empezar.
 Base revisada: v0.24.2. Revision hecha leyendo el codigo, sin Play-test en Studio.
 Las referencias archivo:linea de la seccion 1 son de v0.24.2.
 Todos los numeros van a `Config.luau` y son puntos de partida para probar.

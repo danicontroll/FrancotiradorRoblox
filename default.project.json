@@ -62,6 +62,9 @@
         },
         "ScoreboardClient": {
           "$path": "src/StarterPlayer/StarterPlayerScripts/ScoreboardClient.client.luau"
+        },
+        "ExplosionClient": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/ExplosionClient.client.luau"
         }
       }
     },

@@ -51,6 +51,11 @@ Este documento amplia el README. El comportamiento real se define en `src/Replic
 - `Config.Score.Save`: guardado del total. `StoreName` (cambiarlo empieza un ranking nuevo), `AutosaveInterval`, `RankingInterval`, `BoardRows`.
 - `Config.Map.Boards`: tamano y posicion de los tableros de la salida.
 
+### Explosiones (`Config.Mine`)
+- `FuseTime`, `LethalRadius`, `BlastRadius`, `CoverDamageScale`: cuanto castigan.
+- `Push`, `Chain`, `Hole`: empuje, reaccion en cadena y huecos. Cada uno se apaga con `Enabled=false`.
+- `Explosion`, `Shake`, `Crater`, `Sound`: solo aspecto.
+
 ### Mapa / coberturas / minas
 - `Config.Map`: tamano pista, torre/plataforma (`Sniper`), coberturas (`Cover`).
 - `Config.Destruction`: dano por celda, etapas, colapso, escombros, presupuesto de particulas.
@@ -68,7 +73,8 @@ Este documento amplia el README. El comportamiento real se define en `src/Replic
 - `SniperClient.client.luau`: input, camara/mira, HUD, animacion de recarga, solicitud de disparo/laser al servidor.
 - `CoverDestructionService.luau` + `CoverDestructionClient.luau`: dano por celdas y efectos.
 - `CoverGrabService.server.luau` + `CoverGrabClient.client.luau`: arrastre autoritativo.
-- `MineService.server.luau`: minas, detonacion, huecos/crater y restauracion.
+- `MineService.server.luau`: minas, detonacion, dano, empuje, cadena, huecos y restauracion. Manda un evento `MineExploded` por explosion y `MinesRepaired` al reparar la pista.
+- `ExplosionClient.client.luau`: dibuja parpadeo, explosiones (piezas reutilizadas), crateres y sacudida; aplica el empuje a su propio personaje.
 - `RestoreQueue.luau`: cola FIFO compartida de restauracion.
 
 ## 5) Flujo de trabajo

@@ -10,18 +10,17 @@
 	  - Cuando se activan al acercarse un jugador, o cuando una
 	    cobertura (o uno de sus escombros) entra en contacto con la
 	    mina.
-	  - La explosion, el radio de dano y la reaparicion.
+	  - La explosion: dano, proteccion de las coberturas, empuje,
+	    reaccion en cadena, huecos en el piso y reaparicion.
 
-	El cliente no puede activar ni desactivar minas: solo ve el parpadeo
-	y los efectos que replica el servidor. Todos los numeros viven en
-	Config.Mine.
+	El cliente no puede activar ni desactivar minas. Por cada explosion
+	recibe un evento y ExplosionClient dibuja los efectos, los crateres y
+	el parpadeo. Todos los numeros viven en Config.Mine.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
-local TweenService = game:GetService("TweenService")
-local Debris = game:GetService("Debris")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
@@ -42,11 +41,31 @@ local started = false
 local removedFloorParts = {}
 local addedFloorParts = {}
 
--- Conteo de explosiones y huecos por lugar (clave por posicion de mina).
--- Se lleva por posicion, no por mina, porque las minas reaparecen en sitios
--- aleatorios: la regla del hueco es "4 explosiones en el MISMO lugar".
-local explosionCountsByPos = {}
-local holesByPos = {}
+-- Donde exploto cada mina y donde hay huecos desde la ultima reparacion.
+-- Se lleva por zona, no por mina, porque las minas reaparecen al azar.
+local recentBlasts = {}
+local holes = {}
+
+-- Avisos a los clientes: una explosion, y la pista reparada.
+local remotes = ReplicatedStorage:FindFirstChild("SniperRemotes")
+if not remotes then
+	remotes = Instance.new("Folder")
+	remotes.Name = "SniperRemotes"
+	remotes.Parent = ReplicatedStorage
+end
+
+local function getRemote(name)
+	local remote = remotes:FindFirstChild(name)
+	if not remote then
+		remote = Instance.new("RemoteEvent")
+		remote.Name = name
+		remote.Parent = remotes
+	end
+	return remote
+end
+
+local ExplodedEvent = getRemote(mineConfig.ExplodedRemote)
+local RepairedEvent = getRemote(mineConfig.RepairedRemote)
 
 -- Canal solo-servidor para que el rifle detone una mina. No es un
 -- RemoteEvent: el cliente no puede invocarlo.
@@ -93,7 +112,7 @@ local function waitForMap()
 end
 
 
--- Carpeta de marcas/crateres. Se declara aqui (antes de isClear) porque
+-- Carpeta de los bordes de los huecos. Se declara aqui (antes de isClear) porque
 -- isClear la usa para excluir escombros al buscar un sitio libre.
 local function getCraterFolder()
 	if craterFolder and craterFolder.Parent then
@@ -114,8 +133,7 @@ local function makePart(props, parent)
 	part.Anchored = true
 	part.CanCollide = false
 	-- Las piezas de la mina SI son consultables: el rifle debe poder
-	-- acertarles para detonarla. Las chispas y la esfera de la explosion
-	-- se crean aparte con CanQuery = false.
+	-- acertarles para detonarla. Los bordes de los huecos la desactivan.
 	part.CanQuery = true
 	part.CanTouch = false
 	part.CastShadow = true
@@ -155,7 +173,7 @@ local function buildMine(position, index)
 	}, model)
 
 	-- Aro rojo que asoma por el borde: hace la mina visible desde lejos.
-	local rim = makePart({
+	makePart({
 		Name = "Aro",
 		Shape = Enum.PartType.Cylinder,
 		Size = Vector3.new(0.12, mineConfig.BaseSize + 0.5, mineConfig.BaseSize + 0.5),
@@ -196,18 +214,13 @@ local function buildMine(position, index)
 
 	return {
 		model = model,
-		base = base,
-		rim = rim,
-		dome = dome,
-		light = light,
 		position = position,
 		spawnPosition = position,
 		index = index,
-		phase = index * mineConfig.BlinkPhaseStep,
 		active = true,
 		fusing = false,
 		fuseEnd = 0,
-		blinkOn = true,
+		chain = nil,
 	}
 end
 
@@ -240,9 +253,25 @@ local function isIgnoredPart(part)
 end
 
 
+-- Hay un hueco tan cerca de position que algo de ese radio lo pisaria.
+local function isNearHole(position, margin)
+	local settings = mineConfig.Hole
+	for _, hole in ipairs(holes) do
+		if math.abs(hole.X - position.X) < settings.SizeX / 2 + margin
+			and math.abs(hole.Z - position.Z) < settings.SizeZ / 2 + margin then
+			return true
+		end
+	end
+	return false
+end
+
+
 local function isClear(x, z, ignoreMine)
 	if not folder then
 		return true
+	end
+	if isNearHole(Vector3.new(x, 0, z), mineConfig.BaseSize / 2) then
+		return false
 	end
 
 	-- Evita colocar una mina encima de otra (isClear ignora la carpeta
@@ -347,11 +376,6 @@ local function moveMine(mine, newPosition)
 end
 
 
-local function posKey(position)
-	return string.format("%d:%d", math.floor(position.X + 0.5), math.floor(position.Z + 0.5))
-end
-
-
 local function placeMines()
 	local map = waitForMap()
 
@@ -382,35 +406,6 @@ local function placeMines()
 			end
 		end
 		z += mineConfig.RowSpacing
-	end
-end
-
-
-----------------------------------------------------------------------
--- Parpadeo de la luz roja
-----------------------------------------------------------------------
-local function setBlink(mine, on)
-	if mine.blinkOn == on then
-		return
-	end
-	mine.blinkOn = on
-	mine.light.Enabled = on
-	mine.dome.Transparency = on
-		and mineConfig.DomeBrightTransparency
-		or mineConfig.DomeDimTransparency
-end
-
-
-local function updateBlink(now)
-	for _, mine in ipairs(mines) do
-		if mine.active then
-			local interval = mineConfig.BlinkInterval
-			if mine.fusing then
-				interval = math.max(0.08, interval / math.max(1, mineConfig.FuseBlinkSpeed))
-			end
-			local t = (now + mine.phase) % interval
-			setBlink(mine, t < interval * mineConfig.BlinkOnFraction)
-		end
 	end
 end
 
@@ -462,119 +457,95 @@ local function restoreFloorHoles()
 end
 
 
-local function openFloorHole(position)
-	local settings = mineConfig.Hole
-	if not settings or not settings.Enabled then
-		return false
-	end
-
-	local origin = position + Vector3.new(0, 4, 0)
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { getCraterFolder(), folder }
-	params.IgnoreWater = true
-
-	local result = Workspace:Raycast(origin, Vector3.new(0, -20, 0), params)
-	if not result or not result.Instance then
-		return false
-	end
-
-	local floor = result.Instance
-	local isFloor = CollectionService:HasTag(floor, "TrackFloor")
-		or (floor.Name and string.sub(floor.Name, 1, 6) == "Pista_")
-	if not isFloor or not floor:IsA("BasePart") then
-		return false
-	end
-	-- No recortar piezas ya generadas por otro hueco (evita duplicados).
-	if floor:GetAttribute("MineHolePiece") == true then
-		return false
-	end
-
+-- Parte una pieza de piso en hasta 4 trozos y deja vacio el rectangulo.
+local function cutFloor(floor, minX, maxX, minZ, maxZ)
 	local floorMinX = floor.Position.X - floor.Size.X / 2
 	local floorMaxX = floor.Position.X + floor.Size.X / 2
 	local floorMinZ = floor.Position.Z - floor.Size.Z / 2
 	local floorMaxZ = floor.Position.Z + floor.Size.Z / 2
 
-	local halfX = (settings.SizeX or 10) / 2
-	local halfZ = (settings.SizeZ or 10) / 2
-	local holeMinX = math.clamp(position.X - halfX, floorMinX, floorMaxX)
-	local holeMaxX = math.clamp(position.X + halfX, floorMinX, floorMaxX)
-	local holeMinZ = math.clamp(position.Z - halfZ, floorMinZ, floorMaxZ)
-	local holeMaxZ = math.clamp(position.Z + halfZ, floorMinZ, floorMaxZ)
-
-	-- Si el hueco no queda valido (demasiado chico o fuera), no tocar el piso.
-	if holeMaxX - holeMinX < 1 or holeMaxZ - holeMinZ < 1 then
-		return false
+	local holeMinX = math.clamp(minX, floorMinX, floorMaxX)
+	local holeMaxX = math.clamp(maxX, floorMinX, floorMaxX)
+	local holeMinZ = math.clamp(minZ, floorMinZ, floorMaxZ)
+	local holeMaxZ = math.clamp(maxZ, floorMinZ, floorMaxZ)
+	if holeMaxX - holeMinX < 0.05 or holeMaxZ - holeMinZ < 0.05 then
+		return
 	end
 
 	local parent = floor.Parent
-	local y = floor.Position.Y
-	local thickness = floor.Size.Y
-	local tramo = floor:GetAttribute("Tramo")
-	local rng = Random.new()
 
-	local function makeFloorPiece(name, minX, maxX, minZ, maxZ)
-		local sx = maxX - minX
-		local sz = maxZ - minZ
-		if sx < 0.5 or sz < 0.5 then
-			return nil
+	local function makeFloorPiece(x0, x1, z0, z1)
+		if x1 - x0 < 0.05 or z1 - z0 < 0.05 then
+			return
 		end
-		local part = Instance.new("Part")
-		part.Name = name
-		part.Anchored = true
-		part.CanCollide = floor.CanCollide
-		part.CanQuery = floor.CanQuery
-		part.CanTouch = floor.CanTouch
-		part.CastShadow = floor.CastShadow
-		part.Material = floor.Material
-		part.Color = floor.Color
-		part.Transparency = floor.Transparency
-		part.Reflectance = floor.Reflectance
-		part.Size = Vector3.new(sx, thickness, sz)
-		part.CFrame = CFrame.new((minX + maxX) / 2, y, (minZ + maxZ) / 2)
-		if tramo ~= nil then
-			part:SetAttribute("Tramo", tramo)
-		end
-		part:SetAttribute("MineHolePiece", true)
-		CollectionService:AddTag(part, "TrackFloor")
-		part.Parent = parent
-		table.insert(addedFloorParts, part)
-		return part
+		local piece = floor:Clone()
+		piece.Size = Vector3.new(x1 - x0, floor.Size.Y, z1 - z0)
+		piece.CFrame = CFrame.new((x0 + x1) / 2, floor.Position.Y, (z0 + z1) / 2)
+		piece:SetAttribute("MineHolePiece", true)
+		piece.Parent = parent
+		table.insert(addedFloorParts, piece)
 	end
 
-	-- Guardar original para poder restaurarlo luego.
-	table.insert(removedFloorParts, { part = floor, parent = parent })
-	floor.Parent = nil
+	makeFloorPiece(floorMinX, holeMinX, floorMinZ, floorMaxZ)
+	makeFloorPiece(holeMaxX, floorMaxX, floorMinZ, floorMaxZ)
+	makeFloorPiece(holeMinX, holeMaxX, floorMinZ, holeMinZ)
+	makeFloorPiece(holeMinX, holeMaxX, holeMaxZ, floorMaxZ)
 
-	-- 4 piezas alrededor del hueco (deja el centro vacio).
-	makeFloorPiece(floor.Name, floorMinX, holeMinX, floorMinZ, floorMaxZ)
-	makeFloorPiece(floor.Name, holeMaxX, floorMaxX, floorMinZ, floorMaxZ)
-	makeFloorPiece(floor.Name, holeMinX, holeMaxX, floorMinZ, holeMinZ)
-	makeFloorPiece(floor.Name, holeMinX, holeMaxX, holeMaxZ, floorMaxZ)
+	if floor:GetAttribute("MineHolePiece") == true then
+		floor:Destroy()
+	else
+		-- Pieza original: se guarda para reponerla al reparar la pista.
+		table.insert(removedFloorParts, { part = floor, parent = parent })
+		floor.Parent = nil
+	end
+end
+
+
+local function openFloorHole(position)
+	local settings = mineConfig.Hole
+
+	local halfX = settings.SizeX / 2
+	local halfZ = settings.SizeZ / 2
+	local minX, maxX = position.X - halfX, position.X + halfX
+	local minZ, maxZ = position.Z - halfZ, position.Z + halfZ
+
+	-- Puede tocar varias piezas: dos tramos, o restos de otro hueco.
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = CollectionService:GetTagged("TrackFloor")
+	local floors = Workspace:GetPartBoundsInBox(
+		CFrame.new(position.X, 0, position.Z),
+		Vector3.new(settings.SizeX, 1, settings.SizeZ),
+		params
+	)
+	if #floors == 0 then
+		return false
+	end
+
+	local material = floors[1].Material
+	local surfaceY = floors[1].Position.Y + floors[1].Size.Y / 2
+	for _, floor in ipairs(floors) do
+		cutFloor(floor, minX, maxX, minZ, maxZ)
+	end
+	table.insert(holes, position)
 
 	-- Borde roto alrededor del hueco para que se vea fracturado.
-	local edgeCount = settings.EdgeChunkCount or 6
-	local minSize = settings.EdgeChunkSizeMin or Vector3.new(0.8, 0.4, 1.0)
-	local maxSize = settings.EdgeChunkSizeMax or Vector3.new(2.2, 0.9, 2.8)
-	local edgeColor = settings.EdgeColor or Color3.fromRGB(62, 62, 66)
-	local topColor = settings.EdgeTopColor or Color3.fromRGB(40, 40, 44)
-	local surfaceY = y + thickness / 2
+	local rng = Random.new()
+	local minSize = settings.EdgeChunkSizeMin
+	local maxSize = settings.EdgeChunkSizeMax
 
-	for i = 1, edgeCount do
+	for i = 1, settings.EdgeChunkCount do
 		local side = ((i - 1) % 4) + 1
-		local px, pz
+		local px = rng:NextNumber(minX, maxX)
+		local pz = rng:NextNumber(minZ, maxZ)
 		if side == 1 then
-			px = rng:NextNumber(holeMinX, holeMaxX)
-			pz = holeMinZ + rng:NextNumber(-0.4, 0.4)
+			pz = minZ
 		elseif side == 2 then
-			px = rng:NextNumber(holeMinX, holeMaxX)
-			pz = holeMaxZ + rng:NextNumber(-0.4, 0.4)
+			pz = maxZ
 		elseif side == 3 then
-			px = holeMinX + rng:NextNumber(-0.4, 0.4)
-			pz = rng:NextNumber(holeMinZ, holeMaxZ)
+			px = minX
 		else
-			px = holeMaxX + rng:NextNumber(-0.4, 0.4)
-			pz = rng:NextNumber(holeMinZ, holeMaxZ)
+			px = maxX
 		end
 
 		local size = Vector3.new(
@@ -582,56 +553,102 @@ local function openFloorHole(position)
 			rng:NextNumber(minSize.Y, maxSize.Y),
 			rng:NextNumber(minSize.Z, maxSize.Z)
 		)
-		local lift = rng:NextNumber(-0.1, 0.35)
-		local tilt = math.rad(rng:NextNumber(-18, 18))
-		local cf = CFrame.new(px, surfaceY + size.Y / 2 + lift, pz)
+		local tilt = math.rad(18)
+		local cf = CFrame.new(px, surfaceY + size.Y / 2 + rng:NextNumber(-0.1, 0.35), pz)
 			* CFrame.Angles(0, rng:NextNumber(-math.pi, math.pi), 0)
-			* CFrame.Angles(tilt, 0, rng:NextNumber(-math.rad(18), math.rad(18)))
+			* CFrame.Angles(rng:NextNumber(-tilt, tilt), 0, rng:NextNumber(-tilt, tilt))
 
-		local chunk = Instance.new("Part")
-		chunk.Name = "BordeHueco"
-		chunk.Anchored = true
-		chunk.CanCollide = false
-		chunk.CanQuery = false
-		chunk.CanTouch = false
-		chunk.CastShadow = true
-		chunk.Material = floor.Material
-		chunk.Color = edgeColor
-		chunk.Size = size
-		chunk.CFrame = cf
-		chunk.Parent = getCraterFolder()
-		table.insert(addedFloorParts, chunk)
+		makePart({
+			Name = "BordeHueco",
+			CanQuery = false,
+			Material = material,
+			Color = settings.EdgeColor,
+			Size = size,
+			CFrame = cf,
+		}, getCraterFolder())
 
-		local top = Instance.new("Part")
-		top.Name = "BordeHuecoTop"
-		top.Anchored = true
-		top.CanCollide = false
-		top.CanQuery = false
-		top.CanTouch = false
-		top.CastShadow = false
-		top.Material = Enum.Material.Slate
-		top.Color = topColor
-		top.Size = Vector3.new(size.X * 0.96, math.max(0.05, size.Y * 0.2), size.Z * 0.96)
-		top.CFrame = cf * CFrame.new(0, size.Y / 2 - top.Size.Y / 2, 0)
-		top.Parent = getCraterFolder()
-		table.insert(addedFloorParts, top)
+		local topHeight = math.max(0.05, size.Y * 0.2)
+		makePart({
+			Name = "BordeHuecoTop",
+			CanQuery = false,
+			CastShadow = false,
+			Material = Enum.Material.Slate,
+			Color = settings.EdgeTopColor,
+			Size = Vector3.new(size.X * 0.96, topHeight, size.Z * 0.96),
+			CFrame = cf * CFrame.new(0, size.Y / 2 - topHeight / 2, 0),
+		}, getCraterFolder())
 	end
 
 	return true
 end
 
 
+-- Cuenta las explosiones de la zona y abre el hueco cuando toca. Siempre
+-- queda paso: los huecos guardan una separacion minima entre si.
+local function registerBlast(position)
+	local settings = mineConfig.Hole
+	if not settings.Enabled then
+		return
+	end
+	table.insert(recentBlasts, position)
+
+	if #holes >= settings.MaxHoles then
+		return
+	end
+	for _, hole in ipairs(holes) do
+		if (hole - position).Magnitude < settings.MinSpacing then
+			return
+		end
+	end
+
+	local count = 0
+	for _, blast in ipairs(recentBlasts) do
+		if (blast - position).Magnitude <= settings.ZoneRadius then
+			count += 1
+		end
+	end
+	if count >= settings.ExplosionCount then
+		openFloorHole(position)
+	end
+end
+
+
 -- owner es el francotirador que la detono de un disparo; nil si la activo
--- la proximidad de alguien (nadie cobra esa muerte).
-local function armMine(mine, now, fuseTime, owner)
+-- la proximidad de alguien (nadie cobra esa muerte). chain lleva la cuenta
+-- de minas de la misma cadena, compartida entre todas ellas.
+local function armMine(mine, now, fuseTime, owner, chain)
 	if not mine.active or mine.fusing then
 		return false
 	end
 	mine.fusing = true
 	mine.owner = owner
+	mine.chain = chain or { count = 1 }
 	mine.fuseEnd = now + math.max(0, fuseTime or mineConfig.FuseTime)
 	mine.model:SetAttribute("Fusing", true)
 	return true
+end
+
+
+-- La explosion hace estallar a las minas vecinas un instante despues. Las
+-- muertes de toda la cadena son del autor del primer disparo.
+local function chainMines(mine, now)
+	local settings = mineConfig.Chain
+	local chain = mine.chain
+	if not settings.Enabled then
+		return
+	end
+	for _, other in ipairs(mines) do
+		if other ~= mine and other.active
+			and (other.position - mine.position).Magnitude <= settings.Radius then
+			if other.fusing then
+				other.fuseEnd = math.min(other.fuseEnd, now + settings.Delay)
+				other.owner = other.owner or mine.owner
+			elseif chain.count < settings.MaxMines then
+				chain.count += 1
+				armMine(other, now, settings.Delay, mine.owner, chain)
+			end
+		end
+	end
 end
 
 
@@ -728,379 +745,6 @@ end
 ----------------------------------------------------------------------
 -- Explosion
 ----------------------------------------------------------------------
-local function spawnCrater(position)
-	local settings = mineConfig.Crater
-	if not settings or not settings.Enabled then
-		return
-	end
-
-	local origin = position + Vector3.new(0, 4, 0)
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { getCraterFolder(), folder }
-	params.IgnoreWater = true
-
-	local result = Workspace:Raycast(origin, Vector3.new(0, -20, 0), params)
-	if not result or not result.Instance then
-		return
-	end
-
-	local hit = result.Instance
-	local isFloor = CollectionService:HasTag(hit, "TrackFloor")
-		or (hit.Name and string.sub(hit.Name, 1, 6) == "Pista_")
-	if not isFloor then
-		-- Solo marcamos el piso de la pista, no coberturas ni otras partes.
-		return
-	end
-
-	local surfaceY = result.Position.Y
-	local center = Vector3.new(position.X, surfaceY, position.Z)
-	local rng = Random.new()
-	local crater = Instance.new("Model")
-	crater.Name = "CraterMina"
-	crater.Parent = getCraterFolder()
-
-	local floorColor = hit.Color
-	local function blendColor(a, b, t)
-		return Color3.new(
-			a.R + (b.R - a.R) * t,
-			a.G + (b.G - a.G) * t,
-			a.B + (b.B - a.B) * t
-		)
-	end
-
-	local scarColor = settings.ScarColor or Color3.fromRGB(28, 28, 30)
-	local edgeColor = settings.RingColor or Color3.fromRGB(52, 46, 38)
-	local innerColor = blendColor(scarColor, floorColor, 0.08)
-	local midColor = blendColor(edgeColor, floorColor, 0.18)
-
-	local function scarDisc(name, radius, thickness, cframe, color, transparency, material)
-		local part = Instance.new("Part")
-		part.Name = name
-		part.Shape = Enum.PartType.Cylinder
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanQuery = false
-		part.CanTouch = false
-		part.CastShadow = false
-		part.Material = material or Enum.Material.Slate
-		part.Color = color
-		part.Transparency = transparency or 0
-		-- Cylinder: X es el grosor (eje), Y/Z son el diametro.
-		part.Size = Vector3.new(thickness, radius * 2, radius * 2)
-		part.CFrame = cframe
-		part.Parent = crater
-		return part
-	end
-
-	local function scarChunk(name, size, cframe, color, transparency, material)
-		local part = Instance.new("Part")
-		part.Name = name
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanQuery = false
-		part.CanTouch = false
-		part.CastShadow = false
-		part.Material = material or Enum.Material.Slate
-		part.Color = color
-		part.Transparency = transparency or 0
-		part.Size = size
-		part.CFrame = cframe
-		part.Parent = crater
-		return part
-	end
-
-	-- Marca quemada organica: varias manchas superpuestas (sin cuadrado).
-	local radius = settings.Radius or 9
-	local scarDepth = settings.ScarDepth or 0.35
-	local baseY = surfaceY + 0.03
-
-	local patchCount = settings.ScarPatches or 8
-	for i = 1, patchCount do
-		local angle = rng:NextNumber(0, math.pi * 2)
-		local dist = rng:NextNumber(0, radius * 0.45) * (i / patchCount)
-		local r = radius * rng:NextNumber(0.28, 0.72)
-		local thickness = scarDepth * rng:NextNumber(0.45, 1)
-		local x = center.X + math.cos(angle) * dist
-		local z = center.Z + math.sin(angle) * dist
-		local y = baseY + (i - 1) * 0.004
-		local color = if i <= 2 then innerColor else blendColor(midColor, innerColor, rng:NextNumber(0.2, 0.8))
-		local transparency = (settings.ScarTransparency or 0.15) + rng:NextNumber(-0.05, 0.08)
-
-		scarDisc(
-			"Mancha",
-			r,
-			math.max(0.06, thickness),
-			CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.rad(90)),
-			color,
-			math.clamp(transparency, 0, 0.45),
-			Enum.Material.Slate
-		)
-	end
-
-	-- Borde irregular chamuscado (parches pequenos alrededor).
-	local edgeCount = settings.EdgePatches or 14
-	for _ = 1, edgeCount do
-		local angle = rng:NextNumber(0, math.pi * 2)
-		local dist = radius * rng:NextNumber(0.55, 1.05)
-		local w = rng:NextNumber(1.2, 3.2)
-		local d = rng:NextNumber(1.0, 2.8)
-		local h = scarDepth * rng:NextNumber(0.25, 0.55)
-		local pos = Vector3.new(center.X + math.cos(angle) * dist, baseY + h / 2, center.Z + math.sin(angle) * dist)
-		local rot = CFrame.Angles(0, rng:NextNumber(-math.pi, math.pi), 0)
-		scarChunk(
-			"BordeQuemado",
-			Vector3.new(w, h, d),
-			CFrame.new(pos) * rot,
-			blendColor(midColor, floorColor, rng:NextNumber(0.1, 0.35)),
-			math.clamp((settings.ScarTransparency or 0.15) + rng:NextNumber(0.05, 0.2), 0, 0.55),
-			Enum.Material.Slate
-		)
-	end
-
-	-- Centro mas oscuro para dar sensacion de impacto.
-	scarDisc(
-		"Centro",
-		radius * 0.28,
-		scarDepth * 0.9,
-		CFrame.new(center.X, baseY + 0.02, center.Z) * CFrame.Angles(0, 0, math.rad(90)),
-		blendColor(scarColor, Color3.new(0, 0, 0), 0.2),
-		0.08,
-		Enum.Material.Asphalt
-	)
-
-	-- Grietas radiales irregulares.
-	local crackCount = settings.CrackCount or 10
-	for _ = 1, crackCount do
-		local angle = rng:NextNumber(0, math.pi * 2)
-		local length = rng:NextNumber(settings.CrackLengthMin or 4, settings.CrackLengthMax or 10)
-		local width = (settings.CrackWidth or 0.35) * rng:NextNumber(0.7, 1.5)
-		local dist = rng:NextNumber(0.6, radius * 0.35)
-		local mid = center + Vector3.new(math.cos(angle) * (dist + length / 2), 0, math.sin(angle) * (dist + length / 2))
-		local yawJitter = rng:NextNumber(-0.18, 0.18)
-		scarChunk(
-			"Grieta",
-			Vector3.new(width, 0.07, length),
-			CFrame.new(mid.X, surfaceY + 0.045, mid.Z) * CFrame.Angles(0, -angle + yawJitter, 0),
-			settings.CrackColor or Color3.fromRGB(18, 18, 20),
-			0.05,
-			Enum.Material.Slate
-		)
-	end
-
-	-- Trozos de piso fracturado/levantado (mas concentrados al centro).
-	local fractureCount = settings.FractureCount or 9
-	local minSize = settings.FractureSizeMin or Vector3.new(1.8, 0.35, 2.2)
-	local maxSize = settings.FractureSizeMax or Vector3.new(3.8, 0.7, 4.8)
-	for _ = 1, fractureCount do
-		local angle = rng:NextNumber(0, math.pi * 2)
-		local dist = radius * math.pow(rng:NextNumber(0, 1), 0.7) * 0.8
-		local size = Vector3.new(
-			rng:NextNumber(minSize.X, maxSize.X),
-			rng:NextNumber(minSize.Y, maxSize.Y),
-			rng:NextNumber(minSize.Z, maxSize.Z)
-		)
-		local lift = rng:NextNumber(settings.FractureLiftMin or 0.05, settings.FractureLiftMax or 0.55)
-		local tilt = math.rad(settings.FractureTilt or 18)
-		local pos = center + Vector3.new(math.cos(angle) * dist, size.Y / 2 + lift, math.sin(angle) * dist)
-		local cf = CFrame.new(pos)
-			* CFrame.Angles(0, rng:NextNumber(-math.pi, math.pi), 0)
-			* CFrame.Angles(rng:NextNumber(-tilt, tilt), 0, rng:NextNumber(-tilt, tilt))
-
-		local chunk = Instance.new("Part")
-		chunk.Name = "Fractura"
-		chunk.Anchored = true
-		chunk.CanCollide = false
-		chunk.CanQuery = false
-		chunk.CanTouch = false
-		chunk.CastShadow = true
-		chunk.Material = hit.Material
-		chunk.Color = blendColor(floorColor, settings.FractureColor or Color3.fromRGB(72, 72, 76), 0.55)
-		chunk.Size = size
-		chunk.CFrame = cf
-		chunk.Parent = crater
-
-		-- Cara superior chamuscada para que se lea como piso roto y quemado.
-		local top = Instance.new("Part")
-		top.Name = "FracturaTop"
-		top.Anchored = true
-		top.CanCollide = false
-		top.CanQuery = false
-		top.CanTouch = false
-		top.CastShadow = false
-		top.Material = Enum.Material.Slate
-		top.Color = blendColor(settings.FractureTopColor or Color3.fromRGB(44, 44, 48), scarColor, 0.35)
-		top.Size = Vector3.new(size.X * 0.98, math.max(0.05, size.Y * 0.18), size.Z * 0.98)
-		top.CFrame = cf * CFrame.new(0, size.Y / 2 - top.Size.Y / 2, 0)
-		top.Parent = crater
-	end
-
-	-- Humo oscuro breve sobre el crater.
-	local smokeCount = settings.SmokeCount or 6
-	for _ = 1, smokeCount do
-		local smoke = Instance.new("Part")
-		smoke.Name = "HumoCrater"
-		smoke.Shape = Enum.PartType.Ball
-		smoke.Anchored = true
-		smoke.CanCollide = false
-		smoke.CanQuery = false
-		smoke.CanTouch = false
-		smoke.CastShadow = false
-		smoke.Material = Enum.Material.SmoothPlastic
-		smoke.Color = settings.SmokeColor or Color3.fromRGB(90, 90, 90)
-		local s = (settings.SmokeSize or 2.2) * rng:NextNumber(0.6, 1.3)
-		smoke.Size = Vector3.new(s, s, s)
-		smoke.Transparency = 0.35
-		local offset = Vector3.new(
-			rng:NextNumber(-2, 2),
-			rng:NextNumber(0.5, 2.5),
-			rng:NextNumber(-2, 2)
-		)
-		smoke.CFrame = CFrame.new(center + offset)
-		smoke.Parent = crater
-
-		local t = (settings.SmokeLifetime or 1.8) * rng:NextNumber(0.7, 1.2)
-		TweenService:Create(smoke, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Size = smoke.Size * 1.8,
-			Transparency = 1,
-			CFrame = CFrame.new(center + offset + Vector3.new(0, rng:NextNumber(1.5, 3.5), 0)),
-		}):Play()
-		Debris:AddItem(smoke, t + 0.1)
-	end
-end
-
-
-local function spawnExplosion(position)
-	local settings = mineConfig.Explosion
-
-	local sphere = Instance.new("Part")
-	sphere.Name = "ExplosionMina"
-	sphere.Shape = Enum.PartType.Ball
-	sphere.Size = Vector3.new(settings.Size, settings.Size, settings.Size)
-	sphere.CFrame = CFrame.new(position)
-	sphere.Anchored = true
-	sphere.CanCollide = false
-	sphere.CanQuery = false
-	sphere.CanTouch = false
-	sphere.CastShadow = false
-	sphere.Material = Enum.Material.Neon
-	sphere.Color = settings.Color
-	sphere.Transparency = 0.1
-	sphere.Parent = Workspace
-
-	local light = Instance.new("PointLight")
-	light.Color = settings.LightColor
-	light.Range = settings.LightRange
-	light.Brightness = settings.LightBrightness
-	light.Shadows = false
-	light.Parent = sphere
-
-	local info = TweenInfo.new(
-		settings.Lifetime,
-		Enum.EasingStyle.Quad,
-		Enum.EasingDirection.Out
-	)
-	TweenService:Create(sphere, info, {
-		Size = Vector3.new(
-			settings.Size * settings.Expand,
-			settings.Size * settings.Expand,
-			settings.Size * settings.Expand
-		),
-		Transparency = 1,
-	}):Play()
-	TweenService:Create(light, info, { Brightness = 0 }):Play()
-	Debris:AddItem(sphere, settings.Lifetime + 0.1)
-
-	-- Chispas que salen del punto de la explosion.
-	local random = Random.new()
-	for _ = 1, settings.SparkCount do
-		local spark = Instance.new("Part")
-		spark.Name = "ChispaMina"
-		spark.Shape = Enum.PartType.Ball
-		spark.Size = Vector3.new(settings.SparkSize, settings.SparkSize, settings.SparkSize)
-		spark.CFrame = CFrame.new(position)
-		spark.Anchored = true
-		spark.CanCollide = false
-		spark.CanQuery = false
-		spark.CanTouch = false
-		spark.CastShadow = false
-		spark.Material = Enum.Material.Neon
-		spark.Color = settings.SparkColor
-		spark.Parent = Workspace
-
-		local direction = Vector3.new(
-			random:NextNumber(-1, 1),
-			random:NextNumber(0.2, 1),
-			random:NextNumber(-1, 1)
-		)
-		if direction.Magnitude < 0.1 then
-			direction = Vector3.new(0, 1, 0)
-		end
-		direction = direction.Unit
-		local target = position + direction * settings.SparkDistance
-
-		local sparkInfo = TweenInfo.new(
-			settings.SparkLifetime,
-			Enum.EasingStyle.Quad,
-			Enum.EasingDirection.Out
-		)
-		TweenService:Create(spark, sparkInfo, {
-			CFrame = CFrame.new(target),
-			Size = Vector3.new(
-				settings.SparkSize * 0.2,
-				settings.SparkSize * 0.2,
-				settings.SparkSize * 0.2
-			),
-			Transparency = 1,
-		}):Play()
-		Debris:AddItem(spark, settings.SparkLifetime + 0.1)
-	end
-end
-
-
--- Sonido de la explosion: una pieza invisible en el punto exacto hace
--- que todos los clientes lo oigan en 3D, con volumen y velocidad
--- configurables.
-local function playExplosionSound(position)
-	local settings = mineConfig.Sound
-	if not settings or not settings.Enabled then
-		return
-	end
-
-	local carrier = Instance.new("Part")
-	carrier.Name = "SonidoExplosionMina"
-	carrier.Size = Vector3.new(0.2, 0.2, 0.2)
-	carrier.CFrame = CFrame.new(position)
-	carrier.Anchored = true
-	carrier.CanCollide = false
-	carrier.CanQuery = false
-	carrier.CanTouch = false
-	carrier.CastShadow = false
-	carrier.Transparency = 1
-	carrier.Parent = Workspace
-
-	local sound = Instance.new("Sound")
-	sound.Name = "ExplosionMina"
-	sound.SoundId = settings.SoundId
-	sound.Volume = settings.Volume or 1
-
-	local speed = settings.PlaybackSpeed or 1
-	local variance = settings.PlaybackSpeedVariance or 0
-	if variance > 0 then
-		local soundRng = Random.new()
-		speed += soundRng:NextNumber(-variance, variance)
-	end
-	sound.PlaybackSpeed = math.max(0.05, speed)
-	sound.RollOffMinDistance = settings.RollOffMinDistance or 30
-	sound.RollOffMaxDistance = settings.RollOffMaxDistance or 260
-	sound.RollOffMode = settings.RollOffMode or Enum.RollOffMode.InverseTapered
-	sound.Parent = carrier
-	sound:Play()
-
-	Debris:AddItem(carrier, settings.Lifetime or 6)
-end
-
-
 -- La explosion tambien destruye coberturas y lanza los escombros que
 -- ya estuvieran en la pista. Todo el calculo es del servidor; el
 -- cliente solo recibe los eventos de destruccion de siempre.
@@ -1127,35 +771,81 @@ local function damageCovers(position)
 end
 
 
+-- Deja la mina lista en el mapa (al reaparecer o al reparar la pista).
+local function activateMine(mine)
+	mine.active = true
+	mine.fusing = false
+	mine.owner = nil
+	mine.model:SetAttribute("Fusing", false)
+	mine.model.Parent = folder
+end
+
+-- Cubierto = una cobertura tapa tanto el torso como la cabeza.
+local function isCovered(position, character, params)
+	for _, partName in ipairs({ "HumanoidRootPart", "Head" }) do
+		local part = character:FindFirstChild(partName)
+		if part and not Workspace:Raycast(position, part.Position - position, params) then
+			return false
+		end
+	end
+	return true
+end
+
+
+-- Dana a los jugadores cercanos. Devuelve el empuje de cada superviviente:
+-- lo aplica su propio cliente, que es quien simula su personaje.
 local function damagePlayers(position, owner)
 	local blast = mineConfig.BlastRadius
 	local lethal = math.min(mineConfig.LethalRadius, blast)
 	local span = math.max(0.01, blast - lethal)
+	local pushes = {}
+
+	local coverParams = RaycastParams.new()
+	coverParams.FilterType = Enum.RaycastFilterType.Include
+	coverParams.FilterDescendantsInstances = CollectionService:GetTagged("Cover")
 
 	for _, player in ipairs(Players:GetPlayers()) do
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local root = getRoot(player)
-		if root and humanoid and humanoid.Health > 0
-			and not SpawnProtection.isProtected(character) then
-			local distance = (root.Position - position).Magnitude
+		if root and humanoid and not SpawnProtection.isProtected(character) then
+			local offset = root.Position - position
+			local distance = offset.Magnitude
 			if distance <= blast then
-				if distance <= lethal then
+				local scale = 1
+				if isCovered(position, character, coverParams) then
+					scale = mineConfig.CoverDamageScale
+				end
+
+				if distance <= lethal and scale >= 1 then
 					humanoid.Health = 0
 				else
-					local falloff = 1 - (distance - lethal) / span
-					humanoid:TakeDamage(math.max(1, mineConfig.BlastDamage * falloff))
+					local falloff = math.clamp(1 - (distance - lethal) / span, 0, 1)
+					humanoid:TakeDamage(math.max(1, mineConfig.BlastDamage * falloff * scale))
 				end
-				if owner and humanoid.Health <= 0 then
+
+				if humanoid.Health > 0 then
+					local flat = Vector3.new(offset.X, 0, offset.Z)
+					if flat.Magnitude < 0.1 then
+						flat = Vector3.new(0, 0, -1)
+					end
+					local strength = (1 - distance / blast) * scale
+					local push = mineConfig.Push
+					if push.Enabled and strength > 0.05 then
+						pushes[player] = flat.Unit * push.Force * strength
+							+ Vector3.new(0, push.Up * strength, 0)
+					end
+				elseif owner then
 					ScoreService.addElimination(owner, player, true)
 				end
 			end
 		end
 	end
+	return pushes
 end
 
 
-local function detonate(mine)
+local function detonate(mine, now)
 	if not mine.active then
 		return
 	end
@@ -1163,29 +853,6 @@ local function detonate(mine)
 	mine.active = false
 	mine.fusing = false
 	mine.model:SetAttribute("Fusing", false)
-	mine.light.Enabled = false
-	mine.dome.Transparency = mineConfig.DomeDimTransparency
-
-	local key = posKey(mine.position)
-	explosionCountsByPos[key] = (explosionCountsByPos[key] or 0) + 1
-	local explosionCount = explosionCountsByPos[key]
-
-	local position = mine.position + Vector3.new(0, 1, 0)
-	spawnExplosion(position)
-	spawnCrater(position)
-
-	local holeSettings = mineConfig.Hole
-	if holeSettings
-		and holeSettings.Enabled
-		and explosionCount >= (holeSettings.ExplosionCount or 4)
-		and not holesByPos[key]
-	then
-		if openFloorHole(mine.position) then
-			holesByPos[key] = true
-		end
-	end
-
-	playExplosionSound(position)
 	mine.model.Parent = nil
 
 	-- La mina entra en la cola FIFO en el instante en que explota,
@@ -1199,18 +866,8 @@ local function detonate(mine)
 				if not started or not folder or not folder.Parent then
 					return true
 				end
-				local newPos = findRandomMinePosition(mine) or mine.spawnPosition
-				if newPos then
-					moveMine(mine, newPos)
-				end
-				mine.active = true
-				mine.fusing = false
-				mine.fuseEnd = 0
-				mine.blinkOn = true
-				mine.light.Enabled = true
-				mine.dome.Transparency = mineConfig.DomeBrightTransparency
-				mine.model:SetAttribute("Fusing", false)
-				mine.model.Parent = folder
+				moveMine(mine, findRandomMinePosition(mine) or mine.spawnPosition)
+				activateMine(mine)
 				return true
 			end,
 			mineConfig.RespawnTime,
@@ -1218,15 +875,27 @@ local function detonate(mine)
 		)
 	end
 
+	local position = mine.position + Vector3.new(0, 1, 0)
+	registerBlast(mine.position)
+
+	-- Primero los jugadores: la cobertura protege aunque esta misma
+	-- explosion la rompa despues.
+	local pushes = damagePlayers(position, mine.owner)
 	damageCovers(position)
-	damagePlayers(position, mine.owner)
+	chainMines(mine, now)
+
+	-- Sobre un hueco no se dibuja crater: taparia la abertura.
+	local showCrater = not isNearHole(mine.position, mineConfig.Crater.Radius)
+	for _, player in ipairs(Players:GetPlayers()) do
+		ExplodedEvent:FireClient(player, position, showCrater, pushes[player])
+	end
 end
 
 
 local function updateFuses(now)
 	for _, mine in ipairs(mines) do
 		if mine.fusing and now >= mine.fuseEnd then
-			detonate(mine)
+			detonate(mine, now)
 		end
 	end
 end
@@ -1267,21 +936,20 @@ local function start()
 	end
 
 	task.spawn(function()
-		local blinkStep = math.max(0.02, mineConfig.BlinkUpdateInterval)
+		local fuseStep = math.max(0.02, mineConfig.FuseUpdateInterval)
 		local checkStep = math.max(0.02, mineConfig.CheckInterval)
 		local nextCheck = 0
 
 		while started do
 			local now = os.clock()
-			updateBlink(now)
+			updateFuses(now)
 
 			if now >= nextCheck then
 				updateTriggers(now)
-				updateFuses(now)
 				nextCheck = now + checkStep
 			end
 
-			task.wait(blinkStep)
+			task.wait(fuseStep)
 		end
 	end)
 
@@ -1302,8 +970,9 @@ local function respawnAllMines()
 
 	clearCraters()
 	restoreFloorHoles()
-	table.clear(explosionCountsByPos)
-	table.clear(holesByPos)
+	table.clear(recentBlasts)
+	table.clear(holes)
+	RepairedEvent:FireAllClients()
 
 	for _, mine in ipairs(mines) do
 		RestoreQueue.cancel("mine:" .. tostring(mine.index))
@@ -1318,14 +987,7 @@ local function respawnAllMines()
 			moveMine(mine, findRandomMinePosition(mine) or mine.spawnPosition)
 		end
 
-		mine.active = true
-		mine.fusing = false
-		mine.fuseEnd = 0
-		mine.blinkOn = true
-		mine.light.Enabled = true
-		mine.dome.Transparency = mineConfig.DomeBrightTransparency
-		mine.model:SetAttribute("Fusing", false)
-		mine.model.Parent = folder
+		activateMine(mine)
 		count += 1
 	end
 	return count
@@ -1341,5 +1003,3 @@ if not mineConfig.Enabled then
 else
 	start()
 end
-
-

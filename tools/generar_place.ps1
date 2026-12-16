@@ -39,6 +39,8 @@ $scoreClientSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\ScoreClient.c
 
 $boardClientSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\ScoreboardClient.client.luau"
 
+$explosionClientSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\ExplosionClient.client.luau"
+
 $script:nextReferent = 0
 function New-Ref() { $script:nextReferent++; return "RBX" + $script:nextReferent }
 
@@ -100,7 +102,8 @@ foreach ($pair in @(
     @("LocalScript", "SniperClient", $clientSrc),
     @("LocalScript", "CoverGrabClient", $grabClientSrc),
     @("LocalScript", "ScoreClient", $scoreClientSrc),
-    @("LocalScript", "ScoreboardClient", $boardClientSrc)
+    @("LocalScript", "ScoreboardClient", $boardClientSrc),
+    @("LocalScript", "ExplosionClient", $explosionClientSrc)
 )) {
   $ref = New-Ref
   [void]$sb.AppendLine("      <Item class=""$($pair[0])"" referent=""$ref""><Properties><string name=""Name"">$(Esc $pair[1])</string><bool name=""Disabled"">false</bool><ProtectedString name=""Source"">$(CData $pair[2])</ProtectedString></Properties></Item>")

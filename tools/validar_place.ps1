@@ -50,7 +50,8 @@ $expected = @(
   @{ Name = "CoverDestructionClient";  Class = "ModuleScript"; Path = "src\StarterPlayer\StarterPlayerScripts\CoverDestructionClient.luau" },
   @{ Name = "CoverGrabClient";         Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\CoverGrabClient.client.luau" },
   @{ Name = "ScoreClient";             Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\ScoreClient.client.luau" },
-  @{ Name = "ScoreboardClient";        Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\ScoreboardClient.client.luau" }
+  @{ Name = "ScoreboardClient";        Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\ScoreboardClient.client.luau" },
+  @{ Name = "ExplosionClient";         Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\ExplosionClient.client.luau" }
 )
 
 foreach ($item in $expected) {

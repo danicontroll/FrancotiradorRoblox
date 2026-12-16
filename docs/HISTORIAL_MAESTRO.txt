@@ -662,3 +662,10 @@
 - ScoreStore.luau guarda el total en un OrderedDataStore sumando lo ganado (IncrementAsync): una carga fallida no pisa el total. Guarda al salir, cada 120 s y al cerrar el servidor, con 3 intentos. Studio usa un almacen aparte.
 - Sin publicar el juego no se guarda y el tablero lo indica.
 - Play-test en Studio con almacen simulado: carga, fallos de carga y guardado, ranking en vivo, salida de un jugador y cierre del servidor OK. Falta probar el DataStore real con el juego publicado.
+
+## v0.28.0 - explosiones (2026-12-16)
+- El servidor ya no crea efectos: decide dano, empuje, cadena y huecos, y manda un evento por explosion. ExplosionClient dibuja destello, llamas, onda (hasta BlastRadius), chispas, trozos, humo, crater y sacudida.
+- Cobertura en medio: 30 % del dano y no mata de golpe. Los puntos de toda la cadena son del que disparo.
+- FuseTime 1.2 -> 0.8 y LethalRadius 9 -> 7 (con 9, cruzar corriendo una mina seria muerte casi segura).
+- Huecos: 2 explosiones a menos de 12 studs, maximo 8, separados 22 studs para que siempre haya paso. Maximo 12 crateres.
+- Play-test en Studio con 2 jugadores: 11/11 comprobaciones; 90 s de explosiones continuas a 60 fps con el numero de piezas estable.

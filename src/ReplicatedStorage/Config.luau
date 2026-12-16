@@ -11,7 +11,7 @@
 
 local Config = {}
 
-Config.Version = "0.27.0"
+Config.Version = "0.28.0"
 
 
 ----------------------------------------------------------------------
@@ -582,6 +582,9 @@ Config.Mine = {
 	Enabled = true,
 	FolderName = "Minas",
 	Tag = "Mine",
+	-- Remotes (se crean en SniperRemotes)
+	ExplodedRemote = "MineExploded",
+	RepairedRemote = "MinesRepaired",
 
 	-- Colocacion: una mina por fila, en el primer carril libre. La
 	-- comprobacion de espacio evita que aparezcan dentro de una
@@ -609,7 +612,7 @@ Config.Mine = {
 	LightBrightness = 3,
 	LightShadows = false,
 
-	-- Parpadeo. Se actualiza en el servidor y se replica a todos.
+	-- Parpadeo. Lo dibuja cada cliente (ExplosionClient).
 	BlinkInterval = 0.75,
 	BlinkOnFraction = 0.45,
 	BlinkUpdateInterval = 0.05,
@@ -631,36 +634,87 @@ Config.Mine = {
 	-- se sienta inmediata. 0 = explota en la siguiente comprobacion.
 	Shootable = true,
 	ShotFuseTime = 0.12,
-	CheckInterval = 0.1,
-	FuseTime = 1.2,
+	CheckInterval = 0.1, -- cada cuanto se busca a quien la active
+	FuseUpdateInterval = 0.05, -- cada cuanto se revisan las mechas
+	-- A 16 studs/s se avanzan 13: cruzarla corriendo hace mucho dano, dar
+	-- la vuelta salva.
+	FuseTime = 0.8,
 
 	-- Explosion y dano
 	BlastRadius = 18,
-	LethalRadius = 9,
+	LethalRadius = 7,
 	BlastDamage = 100,
+	-- Con una cobertura en medio solo llega esta parte del dano y del
+	-- empuje, y la explosion no mata de golpe aunque este pegada.
+	CoverDamageScale = 0.3,
+
+	-- Empuje a quien sobrevive (studs/s en el centro; baja con la distancia)
+	Push = {
+		Enabled = true,
+		Force = 90,
+		Up = 60,
+		StunTime = 0.35, -- segundos sin control mientras vuela
+	},
+
+	-- Reaccion en cadena: una mina hace estallar a las cercanas.
+	Chain = {
+		Enabled = true,
+		Radius = 24,
+		Delay = 0.15,
+		MaxMines = 5, -- minas por cadena como maximo, contando la primera
+	},
 	-- Las minas comparten la cola FIFO de restauracion con las
 	-- coberturas: vuelven en el orden en que explotaron, 2 minutos
 	-- despues (Config.Mine.RespawnTime).
 	RespawnTime = 120,
 
-	-- Efecto visual de la explosion
+	-- Efecto visual. Cada cliente lo dibuja con PoolSize juegos de piezas
+	-- que se reutilizan. La onda llega hasta BlastRadius: ensena el alcance.
 	Explosion = {
-		Color = Color3.fromRGB(255, 145, 45),
+		PoolSize = 6,
+		FlashColor = Color3.fromRGB(255, 240, 200),
+		FlashSize = 10,
+		FlashTime = 0.15,
+		FireColor = Color3.fromRGB(255, 120, 35),
+		FireSize = 13,
+		FireTime = 0.22,
+		FlameSize = 11,
+		FlameCount = 50,
+		WaveColor = Color3.fromRGB(255, 200, 140),
+		WaveTime = 0.45,
 		LightColor = Color3.fromRGB(255, 90, 40),
-		Size = 8,
-		Expand = 4.5,
-		Lifetime = 0.6,
 		LightRange = 42,
 		LightBrightness = 12,
-		SparkCount = 18,
+		LightTime = 0.6,
+		SmokeColor = Color3.fromRGB(70, 68, 66),
+		SmokeSize = 12,
+		SmokeCount = 22,
+		SmokeLifetime = 2.6,
 		SparkColor = Color3.fromRGB(255, 190, 90),
-		SparkSize = 0.7,
-		SparkDistance = 12,
-		SparkLifetime = 0.9,
+		SparkSize = 0.8,
+		SparkCount = 40,
+		SparkSpeed = 60,
+		SparkLifetime = 1.1,
+		ChunkCount = 10, -- trozos de concreto que saltan
+		ChunkColor = Color3.fromRGB(95, 95, 98),
+		ChunkSize = 1.4,
+		ChunkSpeed = 32,
+		ChunkUp = 48,
+		ChunkLifetime = 2.5,
 	},
 
-	-- Sonido de la explosion. Se reproduce en el servidor desde una
-	-- pieza invisible en el punto de la mina, asi todos lo oyen en 3D.
+	-- Sacudida de camara. Baja con la distancia y con el zoom de la mira, no
+	-- mueve la punteria y respeta "reducir movimiento" de Roblox.
+	Shake = {
+		Enabled = true,
+		Radius = 110,
+		Duration = 0.7,
+		Offset = 1, -- studs
+		Roll = 4, -- grados
+		Speed = 14,
+	},
+
+	-- Sonido de la explosion: 3D, mas bajo cuanto mas lejos.
 	-- El ID es contenido incluido en el cliente de Roblox (no depende
 	-- de un asset del Creator Store); si algun dia falla, cambia el ID.
 	Sound = {
@@ -672,9 +726,7 @@ Config.Mine = {
 		RollOffMinDistance = 30,
 		RollOffMaxDistance = 260,
 		RollOffMode = Enum.RollOffMode.InverseTapered,
-		Lifetime = 6,
 	},
-
 	-- Dano de la explosion a las coberturas. La mina destruye las celdas
 	-- cercanas y deja agrietadas las del borde, reutilizando las mismas
 	-- etapas visuales, escombros y colapso que los disparos del rifle.
@@ -690,43 +742,40 @@ Config.Mine = {
 
 	-- Marca y fractura en el piso. Se deja una cicatriz oscura y trozos
 	-- de suelo agrietados/levantados en el punto de la explosion. Es
-	-- visual y se limpia al reiniciar el mapa.
+	-- visual, la dibuja cada cliente y se limpia al reparar la pista.
 	Crater = {
 		Enabled = true,
+		MaxCount = 12, -- al pasarse, el mas viejo se desvanece
+		FadeTime = 2,
 		Radius = 9, -- radio visible de la marca
 		ScarDepth = 0.35, -- grosor de la marca quemada
-		ScarPatches = 9, -- manchas circulares superpuestas (forma organica)
-		EdgePatches = 16, -- borde irregular chamuscado
+		ScarPatches = 6, -- manchas circulares superpuestas (forma organica)
+		EdgePatches = 8, -- borde irregular chamuscado
 		ScarColor = Color3.fromRGB(28, 28, 30),
 		ScarTransparency = 0.15,
 		RingColor = Color3.fromRGB(52, 46, 38),
-		CrackCount = 12, -- grietas radiales
+		CrackCount = 8, -- grietas radiales
 		CrackLengthMin = 4,
 		CrackLengthMax = 10,
 		CrackWidth = 0.35,
 		CrackColor = Color3.fromRGB(18, 18, 20),
-		FractureCount = 10, -- trozos de piso fracturado
+		FractureCount = 8, -- trozos de piso fracturado
 		FractureSizeMin = Vector3.new(1.8, 0.35, 2.2),
 		FractureSizeMax = Vector3.new(3.8, 0.7, 4.8),
 		FractureLiftMin = 0.05,
 		FractureLiftMax = 0.55,
 		FractureTilt = 18, -- grados maximos de inclinacion
 		FractureColor = Color3.fromRGB(72, 72, 76),
-		FractureTopColor = Color3.fromRGB(44, 44, 48),
-		SmokeCount = 6,
-		SmokeSize = 2.2,
-		SmokeLifetime = 1.8,
-		SmokeColor = Color3.fromRGB(90, 90, 90),
 	},
 
-	-- Hueco real en el piso tras varias explosiones en el mismo lugar.
-	-- Al llegar a ExplosionCount, la seccion de piso se parte y deja una
-	-- abertura por la que el jugador puede caer. Se restaura al reiniciar
-	-- el mapa (MineReset).
+	-- Hueco real en el piso tras varias explosiones en la misma zona: se
+	-- puede caer por el. Se repara en cada relevo (MineReset).
 	Hole = {
 		Enabled = true,
-		ExplosionCount = 4, -- 4ta explosion en el mismo lugar
-		SizeX = 10, -- ancho del hueco (studs, eje X)
+		ExplosionCount = 2, -- explosiones en la zona para abrirlo
+		ZoneRadius = 12, -- studs que cuentan como la misma zona
+		MinSpacing = 22, -- separacion entre huecos, para que siempre haya paso
+		MaxHoles = 8,		SizeX = 10, -- ancho del hueco (studs, eje X)
 		SizeZ = 10, -- largo del hueco (studs, eje Z)
 		EdgeChunkCount = 6, -- trozos rotos en el borde del hueco
 		EdgeChunkSizeMin = Vector3.new(0.8, 0.4, 1.0),
