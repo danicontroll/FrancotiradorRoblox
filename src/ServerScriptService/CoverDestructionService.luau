@@ -5,14 +5,16 @@
 	Responsabilidad:
 	  - Recibir impactos de WeaponService (que es el unico que raycastea).
 	  - Aplicar dano LOCALIZADO a las celdas de una cobertura.
-	  - Mostrar tres etapas visuales antes de romper una celda.
-	  - Destruir celdas y convertirlas en escombros fisicos.
+	  - Llevar tres etapas de dano por celda (atributo CellStage); las
+	    grietas las dibuja CoverLookClient.
+	  - Destruir celdas, y las que se quedan sin apoyo, y convertirlas en
+	    escombros fisicos segun su material.
 	  - Colapsar la cobertura por pasos, no toda en un solo frame.
 	  - Emitir un evento compacto para que los clientes dibujen astillas y polvo.
 
 	El cliente NO puede destruir celdas: solo recibe el resultado.
-	Los escombros grandes viven en el servidor y se conservan hasta fin de
-	ronda, con un presupuesto duro para no degradar la partida.
+	Los escombros viven en el servidor, con tiempo de vida y un tope duro
+	para no degradar la partida. No chocan con los personajes.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

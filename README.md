@@ -1,85 +1,406 @@
-# Francotirador (Roblox) - Contexto rapido
+# Francotirador (Roblox)
 
-Prototipo jugable de Roblox (Luau). Fuente de verdad del gameplay: `src/ReplicatedStorage/Config.luau`. 
-**Regla:** no hardcodear numeros de gameplay; cambiar valores en `Config`.
+Version actual: **v0.35.0** (2026-12-17). Este es el unico documento vivo del proyecto: contexto, guia, hoja de ruta, biblioteca de sistemas e historial.
 
-## Estado actual (v0.30.0)
-- Instrucciones en el centro al entrar en la partida (`Config.Instructions`), con los controles del dispositivo de cada uno. Se reabren con "?" o H. El escudo de salida dura mientras se leen (maximo 45 s).
-- Se juega en movil y tableta (`Config.Mobile`): botones DISPARAR, MIRA, RECARGAR y AGARRAR, giro de camara rebajado con el zoom, sin salto automatico, efectos a la mitad y pantalla en horizontal.
-- Pensado para mas de 20 personas por servidor (`Config.Server.MaxPlayers = 30`). Los personajes no chocan entre si (`Config.Runner.CollideWithPlayers`).
-- Informe de partida para el equilibrio (`Config.Stats`): en Output o, publicado, en F9 > Log > Server.
-- Mapa 500 studs con puesto elevado (`Config.Map`).
-- Rifle de francotirador: 8 balas, recarga 5s, 3 miras (4x/8x/12x), laser replicado, sonido 3D.
-- La franco **no** aparece al reaparecer (`Weapon.Testing.GiveOnSpawn=false`).
-- Con el puesto vacio, la obtiene el primero que pisa la **plataforma** de la torre (`Capture.ClaimOnTouch=true`).
-- Al tener la franco: queda en mira (no puede salir), puede **moverse solo dentro de la torre/plataforma** y **no puede pisar la pista principal** (`Weapon.SniperLock`, confinado por servidor). Puede disparar y recargar (animacion/modelo visibles).
-- Relevo: solo tocando al francotirador (`Role.TouchDistance`). El anterior vuelve a la salida, el nuevo recibe 8/8 balas y al menos 3 s sin poder ser relevado (mas con mucha gente: 9.6 s con 30), y la pista se repara (como mucho cada 20 s).
-- El puesto queda libre si el francotirador muere, se va o pasa 45 s sin disparar habiendo rivales (`Role.AfkTimeout`).
-- Escudo de 5 s al aparecer contra disparos y minas (`Combat.RespawnInvulnerability`).
-- Puntos (`Config.Score`): por avanzar, tomar el puesto, relevar y eliminar (con extra por mina y rachas). Se ven en la lista de jugadores y en pantalla. Hacen falta 2 jugadores para sumar.
-- Dos tableros en la salida (`Config.Map.Boards`): puntos de la partida y mejores de siempre. El total se guarda solo con el juego publicado en Roblox (`Config.Score.Save`).
-- Minas (`Config.Mine`): mecha de 0.8 s, empujan a quien sobrevive, una cobertura en medio reduce el dano un 70 %, estallan en cadena (maximo 5) y dos explosiones en la misma zona abren un hueco.
-- Coberturas destructibles por celdas + escombros; arrastre con E; restauracion FIFO global a 2 min (`Config.Restore`).
-- Servidor autoritativo (disparo, dano, destruccion, captura, arrastre, minas, laser). Cliente solo input/visual.
+Carrera de 500 studs contra un francotirador: los corredores avanzan cubriendose y quien lo toca se queda con su puesto. Pensado para mas de 20 personas por servidor.
 
-## Avance y proximos pasos (2026-12-16)
-Hecho, por orden (detalle en `docs/HISTORIAL_MAESTRO.txt` y en el plan `docs/PLAN_v0.25.md`):
-1. Fases 0 y 1 (v0.25): corregida la carga de RoleService, relevo por contacto, torre cerrada, escudo de salida.
-2. Fase 2 (v0.26): puntos, rachas y marcador.
-3. Fase 3 (v0.27): tableros en la salida y guardado del total.
-4. Fase 4 (v0.28): explosiones nuevas.
-5. Fase 5, preparacion (v0.29): hasta 30 personas por servidor e informe de partida.
-6. Movil e instrucciones (v0.30).
+1. [Estado actual](#1-estado-actual)
+2. [Sin comprobar y siguiente paso](#2-sin-comprobar-y-siguiente-paso)
+3. [Reglas de trabajo](#3-reglas-de-trabajo)
+4. [Como probar](#4-como-probar)
+5. [Controles](#5-controles)
+6. [Configuracion](#6-configuracion)
+7. [Estructura y scripts](#7-estructura-y-scripts)
+8. [Problemas frecuentes](#8-problemas-frecuentes)
+9. [Decisiones de diseno](#9-decisiones-de-diseno)
+10. [Biblioteca de sistemas reutilizables](#10-biblioteca-de-sistemas-reutilizables)
+11. [Historial de versiones](#11-historial-de-versiones)
 
-Decisiones del usuario: mas de 20 personas por servidor; el francotirador no sale de la torre hasta que lo tocan, y entonces vuelve a empezar desde la salida.
+## 1. Estado actual
 
-Sin comprobar todavia (Studio no lo permite):
-- Partida real con 20 o mas personas (probado con 8 clientes en un PC).
-- Movil de verdad: solo se ha usado el simulador de Studio (iPhone XR, Galaxy S22 Ultra, iPad Air). Falta medir fps, calor y comodidad de los botones.
+**Partida y puesto**
+- Con el puesto vacio, lo toma el primero que pisa la plataforma. Con francotirador, solo se releva tocandolo (6 studs).
+- Al relevarlo, el anterior vuelve a la salida. El nuevo recibe 8/8 balas y al menos 3 s sin poder ser relevado (9.6 s con 30 personas). La pista se repara, como mucho cada 20 s.
+- El francotirador queda en mira y no puede salir de la torre. Pierde el puesto si muere, se va o pasa 45 s sin disparar habiendo rivales.
+- Escudo de 5 s al aparecer; al entrar en la partida dura mientras se leen las instrucciones (maximo 45 s + 5 s).
+
+**Rifle**
+- 8 balas, recarga de 5 s, miras 4x/8x/12x con alcance distinto, laser visible para todos, sonido 3D.
+- El apuntado con raton es continuo y la bala va al punto exacto del centro de la mira.
+
+**Coberturas y minas**
+- Cajas, muros y barriles se rompen por celdas: impacto, grietas, piezas sueltas y derrumbe. Lo que se queda sin apoyo cae.
+- Se arrastran con E (boton AGARRAR en movil).
+- Minas: mecha de 0.8 s (0.12 s si se les dispara), empuje, reaccion en cadena, y hueco en el suelo con dos explosiones en la misma zona. Una cobertura en medio reduce el dano un 70 %.
+- Coberturas destruidas y minas usadas vuelven a los 30 s, a su sitio original y en el orden en que cayeron. Si alguien ocupa el sitio, esperan.
+
+**Puntos**
+- Por avanzar, tomar el puesto, relevar y eliminar (extra por mina y rachas). Hacen falta 2 jugadores para sumar.
+- Dos tableros en la salida: puntos de la partida y mejores de siempre. El total solo se guarda con el juego publicado.
+
+**Aspecto**
+- Noche dark fantasy: puente de piedra, ruinas, antorchas y niebla. Los jugadores, las minas y las coberturas quedan claros sobre la pista.
+- Capa VHS con tres niveles (completo, suave, apagado): boton VHS o tecla V. En movil empieza en suave.
+
+**Movil y tableta**
+- Botones tactiles, giro rebajado con el zoom, efectos a la mitad y pantalla en horizontal.
+
+## 2. Sin comprobar y siguiente paso
+
+Studio no permite comprobar esto:
+- Partida real con 20 o mas personas (lo maximo probado son 8 clientes en un PC, en v0.29.0).
+- Telefono o tableta de verdad: solo se ha usado el simulador. Faltan fps, calor y comodidad.
 - Guardado real de puntos: necesita el juego publicado.
-- Que Roblox respete el maximo de 30 al publicar: mirarlo en la configuracion del juego.
+- Que Roblox respete el maximo de 30 personas: mirarlo en la configuracion del juego al publicar.
 
-Siguiente paso: publicar, jugar al menos 15 minutos con 20 o mas personas, copiar las lineas `[Informe]` (F9 > Log > Server) y ajustar el equilibrio (fase 5). Objetivo: que cada francotirador dure de 1 a 3 minutos y que los dos roles ganen puntos parecidos. Si domina, tocar por este orden: `FireRate`, coberturas del tramo medio, recarga.
+Tambien falta:
+- Que una persona apunte con su raton (v0.31.0): la suavidad se midio con un raton simulado.
+- Que varias personas disparen a la vez a la misma cobertura: se probo con un script.
+- Escuchar el sonido.
 
-Ideas pendientes: aviso "RECARGANDO" para los corredores, barra con la posicion de cada uno en la pista.
+**Siguiente paso:** publicar, jugar al menos 15 minutos con 20 o mas personas y copiar las lineas `[Informe]` (F9 > Log > Server). Objetivo: que cada francotirador dure de 1 a 3 minutos y que los dos roles ganen puntos parecidos. Si domina, tocar en este orden: `FireRate`, coberturas del tramo medio, recarga.
 
-## Estructura
-- `src/` codigo fuente (Rojo/project layout).
-  - `src/ReplicatedStorage/Config.luau` **configuracion unica**.
-  - `src/ServerScriptService/` logica servidor (`WeaponService`, `RoleService`, `MapBuilder`, `CoverDestructionService`, `MineService`, `CoverGrabService`, `RestoreQueue`, `SpawnProtection`, `ScoreService`, `ScoreStore`, `MatchStats`, `PlayerCollisions`, `BuildMapOnStart`).
-  - `src/StarterPlayer/StarterPlayerScripts/` cliente (`SniperClient`, `CoverDestructionClient`, `CoverGrabClient`, `ScoreClient`, `ScoreboardClient`, `ExplosionClient`, `TouchControls`, `InstructionsClient`).
-- `build/Francotirador.rbxlx` place generado (abrir en Roblox Studio). El nombre del archivo es estable.
-- `tools/` scripts PowerShell: generar/validar place y check Luau.
-- `docs/` documentacion extendida.
-- `default.project.json` mapeo de `src/` al DataModel.
+**A vigilar en esa partida:**
+- Una cadena de minas puede ser larga: los escombros tambien activan minas (`Mine.TriggerDebris`). En las pruebas, una mina llego a detonar 5.
+- El decorado nuevo subio la escena a unas 1 200 piezas y 61 000 triangulos (antes 430 y 25 000). Va a 60 fps en PC y en el simulador. Si un movil real sufre: `Look.Scenery.Enabled` o `CoverLook.Enabled` a `false`.
 
-## Flujo de trabajo (obligatorio al cambiar codigo)
-1. Editar `src/` (y valores en `Config`).
-2. Check sintaxis/heuristicas: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/check_luau.ps1`
-3. Regenerar place: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/generar_place.ps1`
-4. Validar place: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/validar_place.ps1`
-5. Probar en Roblox Studio (Play). No hay tests automatizados de runtime; la validacion final es Play-test.
+**Ideas pendientes (no aprobadas):**
+- Aviso "RECARGANDO" para los corredores.
+- Barra con la posicion de cada corredor.
+- Que los puntos compren solo apariencia, nunca ventaja.
+- Limite de permanencia en la torre, solo si alguien la acapara: contradice la regla de "solo sale si lo tocan".
 
-## Como probar rapido
-- Abrir `build/Francotirador.rbxlx` en Roblox Studio > Play.
-- Recorrido normal: corre 500 studs, sube a la torre, entra a la zona de captura y recibes la franco.
-- Prueba rapida de disparo (sin recorrer): en `Config.Weapon.Testing.GiveOnSpawn = true`, Play; volver a `false` al terminar.
-- Movil: menu Test > Device Simulator, elegir dispositivo y Play. Caminar con el joystick dibujado: pulsar teclas cambia el juego a modo teclado.
-- Controles PC: click izq disparar, click der/Q mira (bloqueada como francotirador), T o 1/2/3 mira, R recargar, E agarrar cobertura, H instrucciones.
+## 3. Reglas de trabajo
 
-## Donde tocar que
-- Balance/tiempos/alcances/minas/laser/limites torre: `Config.luau`.
-- Disparo/entrega rifle/bloqueo torre/laser/sonido: `WeaponService.server.luau` + `SniperClient.client.luau`.
-- Captura/relevo de rol: `RoleService.luau` (+ `Config.Capture/Role`).
-- Puntos: `ScoreService.luau` + `ScoreClient.client.luau` (+ `Config.Score`). Guardado y ranking: `ScoreStore.luau`. Tableros: `MapBuilder.luau` (panel) + `ScoreboardClient.client.luau` (texto).
-- Minas: reglas en `MineService.server.luau`; efectos, crateres, parpadeo y sacudida en `ExplosionClient.client.luau` (+ `Config.Mine`).
-- Botones tactiles y ajustes de movil: `TouchControls.luau` (+ `Config.Mobile`); cada boton se crea en el script que lo usa.
-- Texto de las instrucciones: `InstructionsClient.client.luau`; el escudo mientras se leen, en `SpawnProtection.luau`.
-- Mapa/coberturas/zona captura: `MapBuilder.luau` (+ `Config.Map`).
-- Destruccion/restauracion: `CoverDestructionService.luau`, `RestoreQueue.luau`, `MineService.server.luau`.
+**Al cambiar codigo**
+1. Identificar los archivos y dependencias leyendo el codigo, no solo este documento.
+2. Editar `src/`. Los numeros de gameplay van solo en `src/ReplicatedStorage/Config.luau`.
+3. Comprobar: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/check_luau.ps1`
+4. Generar: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/generar_place.ps1`
+5. Validar: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/validar_place.ps1`
+6. Probar en Studio. No hay pruebas automaticas de ejecucion; `check_luau.ps1` es heuristico, no un compilador.
 
-## Notas importantes
-- `SniperLock.ConfineToTower` limita al area de `Config.Map.Sniper` (plataforma); si cambias la plataforma, revisa limites.
-- El place embebe scripts; tras cambiar `src/` siempre regenerar/validar.
-- `tools/check_luau.ps1` es heuristico (no compilador Luau real).
-- Mas detalle: `docs/GUIA.md` (controles, config, arquitectura, troubleshooting).
+**En cada entrega**
+- Una fase a la vez: se cierra y se prueba antes de empezar la siguiente.
+- No quitar controles, funciones ni compatibilidad movil sin una decision explicita.
+- Lo que no se pueda probar se apunta como pendiente en la seccion 2; nunca como verificado.
+- Anotar en la seccion 11 que cambio, por que, archivos, pruebas y pendientes. Si cambia un sistema de la seccion 10, actualizar su ficha.
+- Conservar un punto de vuelta: cada version es un commit.
+- No usar modelos externos, Toolbox ni dependencias desconocidas sin revisarlos.
+
+**Convenciones**
+- El servidor decide (disparo, dano, destruccion, puesto, arrastre, minas, puntos). El cliente pide y dibuja.
+- Un archivo nuevo de `src/` se anade tambien a `default.project.json`, `tools/generar_place.ps1` y `tools/validar_place.ps1`.
+- Documentos y herramientas en ASCII, para evitar textos rotos en Windows.
+- `build/` no se versiona: se regenera.
+
+## 4. Como probar
+
+- Abrir `build/Francotirador.rbxlx` en Roblox Studio y pulsar Play.
+- Recorrido normal: correr 500 studs, subir a la torre y pisar la plataforma.
+- Probar el rifle sin recorrer la pista: `Config.Weapon.Testing.GiveOnSpawn = true`; volver a `false` al terminar.
+- Varios jugadores (puntos, relevo): modo Server & Clients.
+- Movil: menu Test > Device Simulator, elegir dispositivo y Play. Caminar con el joystick dibujado: pulsar teclas cambia a modo teclado.
+
+## 5. Controles
+
+| Accion | PC | Movil |
+|---|---|---|
+| Moverse / saltar | WASD / Espacio | Joystick / flecha |
+| Apuntar | Raton | Deslizar el dedo |
+| Disparar | Clic izquierdo | DISPARAR |
+| Cambiar mira | Rueda, T o 1/2/3 | MIRA |
+| Recargar | R | RECARGAR |
+| Arrastrar cobertura | Mantener E | AGARRAR / SOLTAR |
+| Instrucciones | H o boton "?" | Boton "?" |
+| Efecto VHS | V o boton VHS | Boton VHS |
+
+Clic derecho o Q ponen y quitan la mira, salvo para el francotirador, que no puede quitarla. En movil, tocar la pantalla apunta, no dispara.
+
+## 6. Configuracion
+
+Todo en `src/ReplicatedStorage/Config.luau`.
+
+| Seccion | Que controla |
+|---|---|
+| `Combat` | `MagazineSize`, `ReloadTime`, `FireRate`, `OneShotKill`, `RespawnInvulnerability` |
+| `Weapon.Aim` | `MouseSensitivity` (sin mira), `ScopeSensitivity` (con mira), `Smoothing` (0 = sin suavizado; mas de 0.05 se siente pesado) |
+| `Weapon.Scopes` | Zoom y alcance de cada mira |
+| `Weapon.SniperLock` | Francotirador en mira y dentro de la torre. El limite sale de `Map.Sniper`: si cambia la plataforma, revisarlo |
+| `Weapon.Laser`, `Weapon.Sound` | Laser visible para todos y sonido |
+| `Capture`, `Role` | `ClaimOnTouch`, `TouchDistance`, `ReliefGrace`, `GracePerPlayer`, `RepairInterval`, `AfkTimeout`, `AfkWarning` |
+| `Server.MaxPlayers` | Personas por servidor; el generador lo escribe en el place |
+| `Score` | Puntos, rachas y avisos. `Score.Save`: cambiar `StoreName` empieza un ranking nuevo |
+| `Stats` | Informe de partida |
+| `Map` | Pista, torre, salida, tableros, coberturas y sus colores |
+| `Destruction.Cells` | Por tipo: celdas, salud, material, trozos que suelta (`Pieces`) y peso |
+| `Destruction.Marks` | Grietas por etapa y agujeros de bala |
+| `Destruction.Debris` | `MaxActive` (80), `HardLimit` (120, tope total), `Lifetime` (20 s) |
+| `Destruction.Collapse` | Cuando y como se derrumba |
+| `Grab` | Arrastre: distancias, velocidad y limites |
+| `Restore` | `Delay` (30 s), `Interval` (pausa entre dos), `Retry` (sitio ocupado) |
+| `Mine` | `FuseTime`, `LethalRadius`, `BlastRadius`, `CoverDamageScale`; `Push`, `Chain` y `Hole` se apagan con `Enabled=false`; `Explosion`, `Shake`, `Crater` y `Sound` son solo aspecto |
+| `Look` | Luz, cielo, niebla, color y ruinas (`Look.Scenery`) |
+| `CoverLook` | Detalle de las coberturas en cada cliente |
+| `Vhs` | Niveles y fuerza del efecto; `CleanBelowFov` quita el ruido con zoom |
+| `Mobile` | `AimSensitivity`, `EffectsScale`, `TabletScale` |
+| `Instructions` | `MaxTime`, `CloseDistance` |
+
+## 7. Estructura y scripts
+
+- `src/`: codigo fuente. `default.project.json`: su lugar en Roblox.
+- `tools/`: comprobar, generar y validar.
+- `build/Francotirador.rbxlx`: place generado, con los scripts dentro.
+- `docs/HISTORIAL_MAESTRO.txt`: archivo historico con el diseno original y el detalle tecnico hasta v0.30.0. No se actualiza.
+
+**Servidor** (`src/ServerScriptService/`)
+
+| Script | Funcion |
+|---|---|
+| `BuildMapOnStart` | Construye el mapa al arrancar y pone la luz |
+| `MapBuilder` | Pista, torre, tableros, coberturas y su restauracion |
+| `Scenery` | Luz, niebla y ruinas; nada de esto choca ni frena balas |
+| `RoleService` | Quien es el francotirador, relevo e inactividad |
+| `WeaponService` | Rifle, disparos, dano, laser, sonido y limite de la torre |
+| `CoverDestructionService` | Dano por celdas, apoyo, derrumbe y escombros |
+| `CoverGrabService` | Arrastre de coberturas |
+| `MineService` | Minas, explosiones, cadena y huecos |
+| `RestoreQueue` | Cola de reaparicion |
+| `SpawnProtection` | Escudo de salida |
+| `ScoreService`, `ScoreStore` | Puntos de la partida; total guardado y ranking |
+| `MatchStats` | Informe `[Informe]` cada 5 min y al cerrar |
+| `PlayerCollisions` | Los personajes no chocan entre si ni con los escombros |
+
+**Cliente** (`src/StarterPlayer/StarterPlayerScripts/`)
+
+| Script | Funcion |
+|---|---|
+| `SniperClient` | Apuntado, mira, HUD, recarga y peticiones de disparo |
+| `CoverDestructionClient` | Astillas y polvo |
+| `CoverLookClient` | Detalle de coberturas, grietas, piezas sueltas y agujeros |
+| `CoverGrabClient` | Arrastre |
+| `ExplosionClient` | Explosiones, crateres, parpadeo, sacudida y empuje propio |
+| `VhsClient` | Capa VHS |
+| `ScoreClient`, `ScoreboardClient` | Puntos en pantalla y tableros |
+| `InstructionsClient` | Instrucciones |
+| `TouchControls` | Botones tactiles y efectos rebajados |
+
+## 8. Problemas frecuentes
+
+- **No recibo la franco:** pisar la plataforma con el puesto vacio; comprobar `Capture.ClaimOnTouch=true` y que Output diga `[RoleService] Activo...`.
+- **No dispara:** Output y HUD dicen el motivo (sin rifle, recargando, sin balas, cadencia).
+- **Se sale de la torre o no se mueve:** revisar `Weapon.SniperLock` y `Map.Sniper`.
+- **Cambie codigo y no pasa nada:** regenerar, validar y volver a abrir el `.rbxlx`.
+- **No suben los puntos:** hacen falta 2 jugadores.
+- **El tablero dice "Se activa al publicar el juego en Roblox":** es normal en un archivo local. Para probar el guardado en Studio: publicar y activar "Enable Studio Access to API Services" en Game Settings > Security.
+- **Falla `check_luau.ps1`:** suele ser una `local function` usada antes de declararla, o sintaxis.
+
+## 9. Decisiones de diseno
+
+Tomadas por el director del proyecto; no cambiarlas sin preguntar:
+- Mas de 20 personas por servidor.
+- El francotirador no sale de la torre hasta que lo tocan; entonces empieza de nuevo desde la salida.
+- Un impacto elimina. Cargador de 8 y recarga de 5 s.
+- Coberturas y minas vuelven a los 30 s, en orden.
+- Estetica VHS + dark fantasy, sin tapar jugadores, mira, minas ni avisos.
+
+Reglas de puntos y su motivo:
+
+| Rol | Accion | Puntos |
+|---|---|---|
+| Corredor | Cada 100 studs (100 a 400), una vez por vida | 10 |
+| Corredor | Quitar el puesto al francotirador | 100 |
+| Corredor | Ocupar el puesto vacio | 25 |
+| Francotirador | Eliminar | 5 + 5 por cada 100 studs que llevaba la victima (5 a 30) |
+| Francotirador | Extra si fue con una mina | 10 |
+| Francotirador | Racha de 3 / 5 / 10 sin perder el puesto | 15 / 30 / 75 |
+
+- Que valga mas quien mas avanzo quita interes a disparar a la salida. Morir no resta.
+- El autor del primer disparo se lleva los puntos de toda la cadena de minas. Las minas pisadas no dan puntos a nadie.
+
+## 10. Biblioteca de sistemas reutilizables
+
+Catalogo de sistemas que se pueden llevar a otros juegos. Consultarlo antes de programar algo equivalente.
+
+**Estados:** `IDEA` (sin codigo), `EN DESARROLLO`, `IMPLEMENTADO` (funciona, con pruebas incompletas), `VALIDADO` (probado en Studio con resultado anotado), `DEPRECADO`.
+
+| ID | Sistema | Estado | Para llevarlo a otro juego |
+|---|---|---|---|
+| QUEUE-001 | Cola de reaparicion | VALIDADO | Copiar tal cual |
+| VHS-001 | Capa de cinta VHS | VALIDADO | Copiar con su `Config` |
+| TOUCH-001 | Botones tactiles | IMPLEMENTADO | Copiar con su `Config` |
+| COLLIDE-001 | Personajes que no chocan | VALIDADO | Copiar con su `Config` |
+| SHIELD-001 | Escudo al aparecer | VALIDADO | Quitar las instrucciones |
+| BREAK-001 | Destruccion por celdas | VALIDADO | Separar de `MapBuilder` |
+| MINE-001 | Minas en cadena | VALIDADO | Separar de cuatro servicios |
+| SCORE-001 | Puntos y rachas | VALIDADO | Cambiar las reglas |
+| STORE-001 | Total guardado y ranking | IMPLEMENTADO | Copiar con su `Config` |
+| STATS-001 | Informe de partida | IMPLEMENTADO | Cambiar lo que mide |
+| ZONE-001 | Modificadores por zonas | IDEA | No existe codigo |
+
+Solo QUEUE-001 no depende de nada. Los demas leen `Config`, asi que hay que copiar tambien su seccion. Todos van por v1.0.0 y vienen de este proyecto.
+
+### QUEUE-001 - Cola de reaparicion
+- **Proposito:** devolver objetos destruidos pasado un tiempo, uno a uno y en orden de llegada.
+- **Ruta:** `src/ServerScriptService/RestoreQueue.luau`. **Dependencias:** ninguna.
+- **Configuracion:** `RestoreQueue.new({ Interval = 0.2, Retry = 1 })`, en segundos.
+- **API:** `schedule(clave, espera, funcion)` devuelve `false` si la clave ya estaba; `cancel(clave)`, `count()`, `destroy()`. La funcion devuelve `false` si el sitio esta ocupado y se reintenta.
+- **Seguridad:** solo servidor. Una clave no se puede repetir ni reiniciar su tiempo. Un error en un objeto no para a los demas.
+- **Rendimiento:** una revision cada 0.1 s y un objeto restaurado cada vez. Probada con 63 pendientes.
+- **Compatibilidad:** no depende del dispositivo.
+- **Pruebas:** 5 objetos vuelven en orden entre 29.8 y 31.0 s; el ocupado espera sin frenar al resto; rafaga de 63 sin duplicar (v0.32.0 y v0.34.0).
+- **Limitaciones:** vive en memoria; se pierde al cerrar el servidor. Un objeto ocupado vuelve despues que otros mas recientes.
+- **Como adaptarlo:** copiar el archivo y escribir la funcion que recrea el objeto.
+
+### VHS-001 - Capa de cinta VHS
+- **Proposito:** lineas, bordes de color, ruido y banda de cinta, por debajo de la interfaz.
+- **Ruta:** `VhsClient.client.luau`. **Dependencias:** `Config.Vhs`; `TouchControls.isTouch` para el nivel inicial.
+- **Configuracion:** niveles iniciales (`StartLevel`, `TouchLevel`) y fuerza de cada efecto.
+- **API:** ninguna; se controla con el boton y la tecla V.
+- **Seguridad:** solo aspecto, en el cliente.
+- **Rendimiento:** lineas fijas (maximo 270) y 14 marcas de ruido. 60 fps en PC y simulador.
+- **Compatibilidad:** PC, movil y tableta. Con "reducir movimiento" de Roblox no se mueve. Sin boton para mando.
+- **Pruebas:** tres niveles en PC; nivel suave en Galaxy S22 Ultra simulado. Con mira no hay ruido.
+- **Limitaciones:** Roblox no permite deformar la imagen; el color corrido esta solo en los bordes. El nivel elegido no se guarda entre partidas.
+- **Como adaptarlo:** copiar el script y `Config.Vhs`; sin `TouchControls`, usar `UserInputService.TouchEnabled`.
+
+### TOUCH-001 - Botones tactiles
+- **Proposito:** saber si se juega con el dedo, crear botones y rebajar efectos.
+- **Ruta:** `TouchControls.luau`. **Dependencias:** `Config.Mobile`.
+- **Configuracion:** `AimSensitivity`, `EffectsScale`, `TabletScale`.
+- **API:** `isTouch()`, `effectCount(n)`, `onChanged(funcion)`, `addButton(nombre, texto, tamano, derecha, abajo, color, alPulsar)`.
+- **Seguridad:** solo entrada; el servidor valida cada accion.
+- **Rendimiento:** minimo. **Compatibilidad:** cambia solo al pasar de teclado a dedo.
+- **Pruebas:** iPhone XR, Galaxy S22 Ultra y iPad Air en el simulador (v0.30.0); Galaxy otra vez en v0.35.0.
+- **Limitaciones:** sin telefono real. Quita el salto automatico de Roblox y fija la pantalla en horizontal: revisar si el otro juego lo quiere.
+- **Como adaptarlo:** copiar con `Config.Mobile`; cada script crea su boton.
+
+### COLLIDE-001 - Personajes que no chocan
+- **Proposito:** que una multitud no cierre el paso y que los escombros no estorben.
+- **Ruta:** `PlayerCollisions.server.luau`. **Dependencias:** `Config.Runner.CollideWithPlayers`, `Config.Destruction.Debris.CollisionGroup`.
+- **API:** ninguna; funciona solo. **Seguridad:** servidor.
+- **Rendimiento:** solo trabaja al aparecer un personaje. **Compatibilidad:** cualquier dispositivo.
+- **Pruebas:** 8 clientes (v0.29.0); escombros sin choque con personajes (v0.34.0).
+- **Limitaciones:** usa dos de los 32 grupos de colision de Roblox.
+- **Como adaptarlo:** quitar el grupo de escombros si no hay destruccion.
+
+### SHIELD-001 - Escudo al aparecer
+- **Proposito:** unos segundos de proteccion visible.
+- **Ruta:** `SpawnProtection.luau`. **Dependencias:** `Config.Combat.RespawnInvulnerability`, `Config.Instructions`, `Config.Map.Spawn`.
+- **API:** `isProtected(personaje)`. Consultarla antes de danar: el ForceField no frena `Health = 0`.
+- **Seguridad:** lo decide el servidor. El cliente solo puede acortar el escudo de lectura, y este se acaba al salir a la pista.
+- **Rendimiento:** minimo. **Compatibilidad:** cualquier dispositivo.
+- **Pruebas:** frena bala y mina (v0.25.1, v0.26.0).
+- **Limitaciones:** ligado al panel de instrucciones.
+- **Como adaptarlo:** quitar `reading` y `waitForReader` si no hay instrucciones.
+
+### BREAK-001 - Destruccion por celdas
+- **Proposito:** objetos que se rompen por zonas, con etapas, apoyo, derrumbe y escombros.
+- **Ruta:** `CoverDestructionService.luau` (servidor), `CoverDestructionClient.luau` y `CoverLookClient.client.luau` (cliente).
+- **Dependencias:** `Config.Destruction`, `Config.CoverLook`, `TouchControls`, y `MapBuilder`, que crea las celdas y programa la reaparicion.
+- **Configuracion:** por tipo en `Destruction.Cells`.
+- **API:** `ApplyHit(parte, posicion, normal, direccion, dano)`, `ApplyBlast(centro, radio, dano, opciones)`, `PushDebris(centro, radio, fuerza, arriba, giro)`, `ClearDebris()`.
+- **Seguridad:** solo el servidor rompe. Grietas, agujeros y astillas son de cada cliente.
+- **Rendimiento:** 120 escombros como maximo y 20 s de vida. Destruir todo el mapa a la vez: 60 fps, peor fotograma 41 ms.
+- **Compatibilidad:** efectos a la mitad en movil.
+- **Pruebas (v0.34.0):** cada tipo con disparos repetidos; tres disparos en el mismo instante hacen el triple de dano; una onda de dano por mina; nada queda flotando.
+- **Limitaciones:** las celdas no se mueven por fisica: o estan fijas o se convierten en escombro.
+- **Como adaptarlo:** copiar `buildCellGrid` de `MapBuilder` y sustituir la llamada a `scheduleCoverRestore`.
+
+### MINE-001 - Minas en cadena
+- **Proposito:** minas visibles con mecha, empuje, cadena, huecos y autor.
+- **Ruta:** `MineService.server.luau` y `ExplosionClient.client.luau`.
+- **Dependencias:** `Config.Mine`, `CoverDestructionService`, `MapBuilder`, `SpawnProtection`, `ScoreService`.
+- **API:** `MineHit:Invoke(mina, tirador)` y `MineReset:Invoke()`, ambas solo del servidor.
+- **Seguridad:** el cliente no puede activar minas. Su empuje lo aplica el propio cliente: un tramposo podria evitarlo, pero no el dano.
+- **Rendimiento:** un evento por explosion; los efectos los dibuja cada cliente.
+- **Compatibilidad:** efectos a la mitad en movil.
+- **Pruebas:** 24 minas a la vez, una onda cada una y ninguna repetida (v0.34.0); 90 s de explosiones seguidas con piezas estables (v0.28.0).
+- **Limitaciones:** la colocacion supone una pista recta; es el sistema mas acoplado.
+- **Como adaptarlo:** cambiar la colocacion y quitar las llamadas a puntos y a coberturas.
+
+### SCORE-001 - Puntos y rachas
+- **Proposito:** sumar puntos por acciones y mostrarlos.
+- **Ruta:** `ScoreService.luau`, `ScoreClient.client.luau`, `ScoreboardClient.client.luau`.
+- **Dependencias:** `Config.Score`, `ScoreStore`, `MatchStats`.
+- **API:** `setSniper(jugador)`, `addPostTaken(jugador, fueRelevo)`, `noteDeathCause(victima, causa)`, `addElimination(atacante, victima, conMina)`.
+- **Seguridad:** ningun evento del cliente puede pedir puntos.
+- **Rendimiento:** mide el avance cada 0.2 s. **Compatibilidad:** cualquier dispositivo.
+- **Pruebas:** 34 comprobaciones con 2 jugadores (v0.26.0).
+- **Limitaciones:** las reglas son de este juego.
+- **Como adaptarlo:** conservar la estructura y cambiar las acciones.
+
+### STORE-001 - Total guardado y ranking
+- **Proposito:** total de puntos de siempre y los mejores.
+- **Ruta:** `ScoreStore.luau`. **Dependencias:** `Config.Score.Save`, DataStore de Roblox.
+- **API:** `add(jugador, cantidad)`. Publica `PuntosTotales` y `PuestoHistorico` en el jugador, y `RankingDatos` en `SniperRemotes`.
+- **Seguridad:** siempre suma (`IncrementAsync`): una carga fallida no pisa el total.
+- **Rendimiento:** guarda al salir, cada 2 min y al cerrar, con 3 intentos. **Compatibilidad:** cualquier dispositivo.
+- **Pruebas:** almacen simulado, con fallos de carga y de guardado (v0.27.0).
+- **Limitaciones:** falta probarlo con el juego publicado.
+- **Como adaptarlo:** copiar con `Config.Score.Save` y usar otro `StoreName`.
+
+### STATS-001 - Informe de partida
+- **Proposito:** medir el equilibrio sin cambiar el juego.
+- **Ruta:** `MatchStats.luau`. **Dependencias:** `Config.Stats`, `Config.Score.MinPlayers`.
+- **API:** `postChanged`, `addArrival`, `addPoints`, `addDeath`, `getReport()`.
+- **Seguridad:** no guarda datos de jugadores; solo lo lee el dueno del juego.
+- **Rendimiento:** minimo. **Compatibilidad:** cualquier dispositivo.
+- **Pruebas:** 8 clientes (v0.29.0). **Limitaciones:** sin datos de una partida real.
+- **Como adaptarlo:** cambiar lo que se mide; sirve la estructura del informe.
+
+### ZONE-001 - Modificadores por zonas y volumenes
+- **Estado:** IDEA. Es un ejemplo para otros juegos; no esta pedido para este mapa y no hay codigo.
+- **Proposito:** aplicar un efecto al entrar en una zona y quitarlo al salir. Por ejemplo, ir mas lento dentro del agua.
+- **Regla importante:** no guardar una velocidad fija y restaurarla a ciegas. Conservar la velocidad base y combinar los modificadores activos, para no borrar otros efectos.
+- **Seguridad prevista:** el servidor valida la entrada y la salida y aplica el cambio; el cliente solo lo muestra.
+- **Pendiente:** API, prioridades, apilamiento, zonas superpuestas, limpieza al morir o desconectarse y pruebas contra trampas.
+
+### Reglas de la biblioteca
+- **Versiones:** MAJOR, cambio incompatible; MINOR, capacidad nueva compatible; PATCH, correccion.
+- No marcar `VALIDADO` sin prueba en Studio anotada.
+- Cada ficha nueva lleva: estado, version, proposito, ruta, dependencias, configuracion, API, seguridad, rendimiento, compatibilidad, pruebas, limitaciones y como adaptarlo.
+- Para la IA, en otro juego: buscar aqui primero; decir que sistema existe, su estado y que hay que adaptar; no importarlo a ciegas; no presentar una `IDEA` como codigo listo; registrar lo nuevo que resulte generico.
+
+## 11. Historial de versiones
+
+Para volver a una version: `git log` y despues `git checkout <commit>`. La `v0.30.0` tiene ademas una etiqueta.
+
+### v0.35.0 - 2026-12-17 - Biblioteca y documento unico
+- **Cambios:** fichas de 10 sistemas y una idea; todos los `.md` reunidos en este README; aviso del efecto VHS en las instrucciones.
+- **Archivos:** `README.md`, `InstructionsClient`, `CoverDestructionService` (comentarios), `Config`. Retirados: `README_actualizado.md`, `CHANGELOG.md`, `BIBLIOTECA_SISTEMAS_REUTILIZABLES.md`, `docs/GUIA.md`, `docs/PLAN_v0.25.md` (siguen en git).
+- **Pruebas:** PC y Galaxy S22 Ultra simulado: instrucciones, torre, botones y VHS, a 60 fps.
+- **Pendiente:** no se movio ningun modulo a una carpeta compartida; se hara cuando otro juego lo necesite.
+
+### v0.34.0 - 2026-12-17 - Destruccion progresiva
+- **Cambios:** grietas por etapa, agujeros de bala y piezas que se sueltan; escombros segun el material (tablas, duelas, piedra); lo que pierde el apoyo cae; los escombros ya no chocan con los personajes; tope total de 120.
+- **Por que:** las coberturas desaparecian sin avisar y la mitad superior podia quedar flotando.
+- **Archivos:** `CoverDestructionService`, `CoverLookClient`, `CoverDestructionClient`, `PlayerCollisions`, `Config`.
+- **Pruebas:** las de BREAK-001 y MINE-001. Una prueba llego a 401 escombros con un limite de 80; corregido con `HardLimit` y repetida: 120.
+
+### v0.33.0 - 2026-12-17 - VHS y dark fantasy
+- **Cambios:** noche con luna, niebla, puente, ruinas y antorchas; coberturas con marcos, aros y piedras; barriles redondos de madera; capa VHS con tres niveles.
+- **Archivos:** nuevos `Scenery`, `CoverLookClient` y `VhsClient`; `MapBuilder`, `BuildMapOnStart`, `Config`, `tools/`.
+- **Pruebas:** salida, pista y torre con 4x, 8x y 12x, con maniquies claros y oscuros de 40 a 470 studs; cinco ajustes de luz comparados. 60 fps.
+- **Riesgo:** la escena pesa mas (seccion 2).
+
+### v0.32.0 - 2026-12-17 - Reaparicion a los 30 s
+- **Cambios:** coberturas y minas vuelven a los 30 s, en orden y a su sitio original (antes: 2 minutos, y las minas en otro lugar); el hueco del suelo se repara con ellas.
+- **Archivos:** `RestoreQueue` (reescrito), `MapBuilder`, `CoverDestructionService`, `MineService`, `ExplosionClient`, `Config`.
+- **Pruebas:** 12 de 12 comprobaciones.
+
+### v0.31.0 - 2026-12-17 - Apuntado con raton
+- **Cambios:** movimiento repartido entre fotogramas y proporcional al zoom; la bala va al centro exacto de la mira; laser propio sin retraso.
+- **Por que:** cada paso del raton saltaba hasta 40 pixeles con la mira 12x.
+- **Archivos:** `SniperClient`, `Config`, `tools/check_luau.ps1`.
+- **Pruebas:** con raton simulado, salto maximo de 1.5 pixeles en las tres miras (antes 9 / 18 / 40); diferencia entre mira e impacto, 0 a 215 studs.
+- **Pendiente:** probarlo una persona con su raton.
+
+### Anteriores
+El detalle tecnico esta en `docs/HISTORIAL_MAESTRO.txt`.
+- **v0.30.0** (2026-12-16): controles de movil y tableta; instrucciones al empezar.
+- **v0.29.0**: hasta 30 personas por servidor; informe de partida.
+- **v0.28.0**: explosiones nuevas, empuje, cadena y huecos.
+- **v0.27.0**: tableros en la salida y guardado del total.
+- **v0.26.0**: puntos, rachas y marcador.
+- **v0.25.0**: relevo por contacto, torre cerrada y escudo de salida; corregido un error que impedia recibir la franco.

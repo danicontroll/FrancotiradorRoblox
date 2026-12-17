@@ -32,7 +32,7 @@ local BLUE = Color3.fromRGB(120, 200, 255)
 local RED = Color3.fromRGB(255, 120, 105)
 
 -- Medidas del panel sin escalar; despues se ajusta a cada pantalla.
-local PANEL_SIZE = Vector2.new(660, 356)
+local PANEL_SIZE = Vector2.new(660, 374)
 
 
 ----------------------------------------------------------------------
@@ -150,6 +150,13 @@ local pointsText = newLabel(
 )
 pointsText.TextXAlignment = Enum.TextXAlignment.Center
 
+local vhsText = newLabel(
+	panel, "", 13, GREY, Enum.Font.Gotham,
+	UDim2.fromOffset(18, 291), UDim2.new(1, -36, 0, 18)
+)
+vhsText.TextXAlignment = Enum.TextXAlignment.Center
+vhsText.Visible = Config.Vhs.Enabled
+
 local playButton = Instance.new("TextButton")
 playButton.Name = "Jugar"
 playButton.AnchorPoint = Vector2.new(0.5, 1)
@@ -184,10 +191,12 @@ local function refreshControls()
 		playButton.Text = "¡A JUGAR!"
 		runnerControls.Text = "Joystick: moverte  ·  Flecha: saltar\nAGARRAR: llevarte una cobertura"
 		sniperControls.Text = "Desliza el dedo: apuntar\nBotones: DISPARAR, MIRA y RECARGAR"
+		vhsText.Text = "¿Te molesta el efecto de cinta? Quítalo con el botón VHS"
 	else
 		playButton.Text = "¡A JUGAR!  (Intro)"
 		runnerControls.Text = "WASD: moverte  ·  Espacio: saltar\nMantén E: arrastrar una cobertura"
 		sniperControls.Text = "Ratón: apuntar  ·  Clic: disparar\nRueda o T: cambiar mira  ·  R: recargar"
+		vhsText.Text = "¿Te molesta el efecto de cinta? Quítalo con el botón VHS o la tecla V"
 	end
 end
 
