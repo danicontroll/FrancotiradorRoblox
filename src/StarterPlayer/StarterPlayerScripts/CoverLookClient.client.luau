@@ -6,11 +6,15 @@
 	barriles, remates y piedras de los muros. Cada detalle cuelga de su
 	celda, asi que desaparece con ella y la sigue al arrastrarla.
 
+	Tambien ensena el dano que registra el servidor (atributo CellStage):
+	grietas cada vez mayores, piezas que se sueltan y agujeros de bala.
+
 	Solo es aspecto: no choca, no frena balas y no se replica. El servidor
 	ve las celdas lisas de siempre. Los valores viven en Config.CoverLook.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
@@ -19,6 +23,7 @@ if not look.Enabled then
 	return
 end
 local cellsConfig = Config.Destruction.Cells
+local marks = Config.Destruction.Marks
 local TouchControls = require(script.Parent:WaitForChild("TouchControls"))
 
 
@@ -94,6 +99,65 @@ end
 
 
 ----------------------------------------------------------------------
+-- Marcas de dano
+----------------------------------------------------------------------
+-- Madera: rajas largas a favor de la veta. Piedra: quebradas y mas anchas.
+local function addCrack(place, kind, size, rng)
+	local width = rng:NextNumber(0.05, 0.12)
+	if kind == "Barrel" then
+		local angle = rng:NextNumber(0, math.pi * 2)
+		place(
+			Vector3.new(size.X * rng:NextNumber(0.4, 0.95), 0.06, width),
+			CFrame.Angles(angle, 0, 0) * CFrame.new(0, size.Y / 2, 0),
+			Enum.Material.SmoothPlastic, marks.CrackColor
+		)
+		return
+	end
+
+	-- Una cara al azar: Z adelante o atras, X a los lados (solo las cajas).
+	local onSide = kind == "Crate" and rng:NextNumber() < 0.4
+	local span = if onSide then size.Z else size.X
+	local depth = if onSide then size.X else size.Z
+	local face = CFrame.Angles(0, if onSide then math.pi / 2 else 0, 0)
+		* CFrame.new(0, 0, (if rng:NextNumber() < 0.5 then 1 else -1) * depth / 2)
+	if kind == "Crate" then
+		place(
+			Vector3.new(span * rng:NextNumber(0.35, 0.85), width, 0.06),
+			face * CFrame.new(span * rng:NextNumber(-0.1, 0.1), size.Y * rng:NextNumber(-0.4, 0.4), 0)
+				* CFrame.Angles(0, 0, rng:NextNumber(-0.12, 0.12)),
+			Enum.Material.SmoothPlastic, marks.CrackColor
+		)
+		return
+	end
+	local point = face * CFrame.new(span * rng:NextNumber(-0.2, 0.2), size.Y * rng:NextNumber(-0.25, 0.25), 0)
+	local angle = rng:NextNumber(0, math.pi)
+	for _ = 1, 2 do
+		local length = size.Y * rng:NextNumber(0.25, 0.4)
+		local step = point * CFrame.Angles(0, 0, angle)
+		place(Vector3.new(length, width * 1.6, 0.08), step * CFrame.new(length / 2, 0, 0),
+			Enum.Material.SmoothPlastic, marks.CrackColor)
+		point = step * CFrame.new(length, 0, 0) * CFrame.Angles(0, 0, -angle)
+		angle += rng:NextNumber(-0.9, 0.9)
+	end
+end
+
+
+-- Un liston, un aro o una piedra se suelta y cae. Solo se ve: no choca.
+local function dropDetail(detail, cell)
+	local part = detail.part
+	part.Parent = workspace
+	part.Anchored = false
+	local away = part.Position - cell.Position
+	if away.Magnitude < 0.1 then
+		away = Vector3.xAxis
+	end
+	part.AssemblyLinearVelocity = away.Unit * 5 + Vector3.new(0, 4, 0)
+	part.AssemblyAngularVelocity = Vector3.new(4, 2, 5)
+	Debris:AddItem(part, marks.LooseFallTime)
+end
+
+
+----------------------------------------------------------------------
 -- Enganchar los detalles a cada celda
 ----------------------------------------------------------------------
 local function decorate(cell)
@@ -133,11 +197,34 @@ local function decorate(cell)
 	local rng = Random.new(index * 7919 + math.floor(position.X * 31 + position.Z * 17))
 	build(attach, cell:GetAttribute("CellBaseSize") or cell.Size, sx, sy, sz, rng)
 
+	local own = #details -- los detalles originales van primero en la lista
 	cell:GetPropertyChangedSignal("CFrame"):Connect(function()
 		for _, detail in ipairs(details) do
 			detail.part.CFrame = cell.CFrame * detail.offset
 		end
 	end)
+
+	local drawn = 0
+	local lastStage = 1
+	local function showStage()
+		local stage = cell:GetAttribute("CellStage") or 1
+		local wanted = TouchControls.effectCount(marks.CracksPerStage[stage] or 0)
+		if stage <= 1 then
+			return
+		end
+		for _ = drawn + 1, wanted do
+			addCrack(attach, kind, cell.Size, rng)
+		end
+		drawn = math.max(drawn, wanted)
+		if stage > lastStage and stage >= #marks.CracksPerStage and own > 0 then
+			local index = rng:NextInteger(1, own)
+			dropDetail(table.remove(details, index), cell)
+			own -= 1
+		end
+		lastStage = stage
+	end
+	cell:GetAttributeChangedSignal("CellStage"):Connect(showStage)
+	showStage()
 end
 
 local function watchCover(model)
@@ -149,6 +236,53 @@ local function watchCover(model)
 		decorate(cell)
 	end
 end
+
+----------------------------------------------------------------------
+-- Agujeros de bala
+----------------------------------------------------------------------
+local holes = {}
+local remotes = ReplicatedStorage:WaitForChild("SniperRemotes")
+remotes:WaitForChild(Config.Destruction.RemoteName).OnClientEvent:Connect(function(payload)
+	if payload.phase ~= "break" then
+		return
+	end
+	-- La celda puede acabar de romperse: entonces no queda donde marcar.
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = CollectionService:GetTagged("Cover")
+	local hit = workspace:Raycast(
+		payload.position + payload.normal * 0.5, -payload.normal, params
+	)
+	if not hit then
+		return
+	end
+	local hole = Instance.new("Part")
+	hole.Name = "AgujeroBala"
+	hole.Shape = Enum.PartType.Cylinder
+	hole.Anchored = true
+	hole.CanCollide = false
+	hole.CanQuery = false
+	hole.CanTouch = false
+	hole.CastShadow = false
+	hole.Material = Enum.Material.SmoothPlastic
+	hole.Color = marks.HoleColor
+	hole.Size = Vector3.new(0.08, marks.HoleSize, marks.HoleSize)
+	hole.CFrame = CFrame.lookAlong(hit.Position, hit.Normal) * CFrame.Angles(0, math.pi / 2, 0)
+	hole.Parent = hit.Instance
+
+	-- Va pegado a la celda aunque la arrastren.
+	local offset = hit.Instance.CFrame:ToObjectSpace(hole.CFrame)
+	local follow = hit.Instance:GetPropertyChangedSignal("CFrame"):Connect(function()
+		hole.CFrame = hit.Instance.CFrame * offset
+	end)
+	table.insert(holes, { part = hole, follow = follow })
+	if #holes > marks.MaxHoles then
+		local oldest = table.remove(holes, 1)
+		oldest.follow:Disconnect()
+		oldest.part:Destroy()
+	end
+end)
+
 
 CollectionService:GetInstanceAddedSignal("Cover"):Connect(watchCover)
 for _, model in ipairs(CollectionService:GetTagged("Cover")) do

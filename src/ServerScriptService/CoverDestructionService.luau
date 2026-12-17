@@ -63,9 +63,9 @@ local rng = Random.new()
 ----------------------------------------------------------------------
 -- Escombros fisicos del servidor
 ----------------------------------------------------------------------
--- Cada celda destruida se convierte en UNA pieza fisica. Con 39
--- coberturas y 242 celdas, un presupuesto de 80 piezas evita cientos de
--- objetos fisicos. Si se supera, las mas viejas se desvanecen.
+-- Cada celda destruida suelta dos o tres trozos fisicos. El presupuesto
+-- (Debris.MaxActive) evita cientos de objetos: si se supera, los mas
+-- viejos se desvanecen.
 local debrisFolder = nil
 local activeDebris = {}
 
@@ -267,58 +267,54 @@ end
 ----------------------------------------------------------------------
 -- Escombros por celda
 ----------------------------------------------------------------------
-local function spawnCellDebris(cell, kind, hitPosition, hitNormal, shotDirection, force)
+-- Cada celda rota se convierte en los trozos propios de su material
+-- (Cells[kind].Pieces): tablas, duelas de barril o bloques de piedra.
+local function spawnPiece(cell, kind, size, offset, push, speed)
 	local settings = destruction.Debris
-	if not settings or not settings.Enabled then
+	-- Tope duro, contando los que se estan desvaneciendo: en una cadena de
+	-- explosiones el resto de la rotura ya la cuentan las astillas.
+	local folder = getDebrisFolder()
+	if #folder:GetChildren() >= settings.HardLimit then
 		return
 	end
-
 	local part = Instance.new("Part")
 	part.Name = "Escombro_" .. kind
-
-	-- La pieza es mas pequena que la celda (SizeFactor) para que se lea
-	-- como escombro y no como un bloque entero. MinSize evita piezas
-	-- invisibles en celdas estrechas.
-	local sizeFactor = settings.SizeFactor or 1
-	local minSize = math.max(0.05, settings.MinSize or 0.25)
-	local debrisSize = cell.Size * sizeFactor
-
-	-- MaxSize evita que una celda alargada (por ejemplo, un barril)
-	-- produzca una losa enorme. Se encoge la pieza entera manteniendo
-	-- su proporcion.
-	local maxSize = math.max(minSize, settings.MaxSize or 2.4)
-	local largest = math.max(debrisSize.X, debrisSize.Y, debrisSize.Z)
-	if largest > maxSize then
-		debrisSize *= (maxSize / largest)
-	end
-
-	part.Size = Vector3.new(
-		math.max(debrisSize.X, minSize),
-		math.max(debrisSize.Y, minSize),
-		math.max(debrisSize.Z, minSize)
-	)
-	part.CFrame = cell.CFrame
+	part.Size = size
+	part.CFrame = cell.CFrame * CFrame.new(offset)
 	part.Anchored = false
 	part.CanCollide = settings.CanCollide == true
-	part.CanQuery = false
+	part.CollisionGroup = settings.CollisionGroup
 	part.CanTouch = false
 	part.CastShadow = true
 	part.Material = cell.Material
 	part.Color = cell.Color
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.CustomPhysicalProperties = PhysicalProperties.new(
+		destruction.Cells[kind].Density, settings.Friction, settings.Elasticity
+	)
+	part.Parent = folder
 
-	-- Densidad baja: los escombros pesan poco, ruedan y se empujan con
-	-- facilidad en vez de comportarse como bloques de piedra.
+	part.AssemblyLinearVelocity = push * speed + Vector3.new(0, settings.UpVelocity, 0)
+	part.AssemblyAngularVelocity = Vector3.new(
+		rng:NextNumber(-1, 1),
+		rng:NextNumber(-1, 1),
+		rng:NextNumber(-1, 1)
+	) * rng:NextNumber(settings.AngularMin, settings.AngularMax)
+
+	-- El servidor conserva la propiedad de la fisica: los clientes no
+	-- pueden empujar ni teletransportar escombros.
 	pcall(function()
-		part.CustomPhysicalProperties = PhysicalProperties.new(
-			settings.Density or 0.7,
-			settings.Friction or 0.8,
-			settings.Elasticity or 0.1,
-			settings.FrictionWeight or 1,
-			settings.ElasticityWeight or 1
-		)
+		part:SetNetworkOwner(nil)
 	end)
+	trackDebris(part)
+end
+
+local function spawnCellDebris(cell, kind, hitPosition, hitNormal, shotDirection, force)
+	local settings = destruction.Debris
+	if not settings or not settings.Enabled then
+		return
+	end
 
 	-- Direccion de salida: mezcla la normal de impacto, la direccion del
 	-- disparo y el vector desde el punto de golpe hasta la celda. Asi las
@@ -332,23 +328,72 @@ local function spawnCellDebris(cell, kind, hitPosition, hitNormal, shotDirection
 		+ shotDirection.Unit * 0.2
 		+ Vector3.new(0, 0.35, 0)).Unit
 
-	local speed = rng:NextNumber(settings.VelocityMin or 4, settings.VelocityMax or 10)
-	part.Parent = getDebrisFolder()
+	for _, piece in ipairs(destruction.Cells[kind].Pieces) do
+		local size = cell.Size * piece * rng:NextNumber(0.8, 1.1)
+		local room = (cell.Size - size) * 0.5
+		spawnPiece(cell, kind, size, Vector3.new(
+			rng:NextNumber(-1, 1) * math.max(0, room.X),
+			rng:NextNumber(-1, 1) * math.max(0, room.Y),
+			rng:NextNumber(-1, 1) * math.max(0, room.Z)
+		), push, rng:NextNumber(settings.VelocityMin, settings.VelocityMax) * force)
+	end
+end
 
-	part.AssemblyLinearVelocity = push * speed * (force or 1)
-		+ Vector3.new(0, settings.UpVelocity or 4, 0)
-	part.AssemblyAngularVelocity = Vector3.new(
-		rng:NextNumber(-1, 1),
-		rng:NextNumber(-1, 1),
-		rng:NextNumber(-1, 1)
-	) * rng:NextNumber(settings.AngularMin or 4, settings.AngularMax or 12)
 
-	-- El servidor conserva la propiedad de la fisica: los clientes no
-	-- pueden empujar ni teletransportar escombros.
-	pcall(function()
-		part:SetNetworkOwner(nil)
-	end)
-	trackDebris(part)
+----------------------------------------------------------------------
+-- Apoyo
+----------------------------------------------------------------------
+-- Celdas que ya no llegan al suelo por ningun lado: sin esto, la mitad de
+-- arriba de un barril o de un muro se quedaba flotando.
+local function findUnsupported(cells, settings)
+	local divisions = settings.Divisions
+	local byPlace = {}
+	local places = {}
+	local queue = {}
+	for _, cell in ipairs(cells) do
+		local index = cell:GetAttribute("CellIndex")
+		if not index then
+			return {}
+		end
+		local zero = index - 1
+		local place = Vector3.new(
+			math.floor(zero / (divisions.Z * divisions.Y)),
+			math.floor(zero / divisions.Z) % divisions.Y,
+			zero % divisions.Z
+		)
+		places[cell] = place
+		byPlace[place] = cell
+		-- Los barriles estan girados: su altura es el eje X.
+		local height = if settings.Round then place.X else place.Y
+		if height == 0 then
+			table.insert(queue, cell)
+		end
+	end
+
+	local held = {}
+	for _, cell in ipairs(queue) do
+		held[cell] = true
+	end
+	while #queue > 0 do
+		local place = places[table.remove(queue)]
+		for _, axis in ipairs({ Vector3.xAxis, Vector3.yAxis, Vector3.zAxis }) do
+			for _, side in ipairs({ place + axis, place - axis }) do
+				local neighbour = byPlace[side]
+				if neighbour and not held[neighbour] then
+					held[neighbour] = true
+					table.insert(queue, neighbour)
+				end
+			end
+		end
+	end
+
+	local loose = {}
+	for _, cell in ipairs(cells) do
+		if not held[cell] then
+			table.insert(loose, cell)
+		end
+	end
+	return loose
 end
 
 
@@ -379,6 +424,19 @@ end
 
 local function maxHealthOf(cells, settings)
 	return math.max(1, #cells * settings.CellHealth)
+end
+
+
+-- Suelta lo que se ha quedado sin apoyo y lo anade a data (lo que ven los
+-- clientes). Devuelve las celdas que siguen en pie.
+local function dropUnsupported(root, kind, settings, center, data)
+	local down = -Vector3.yAxis
+	for _, cell in ipairs(findUnsupported(collectCells(root), settings)) do
+		table.insert(data, makeCellData(cell))
+		spawnCellDebris(cell, kind, center, down, down, 0.4)
+		cell:Destroy()
+	end
+	return collectCells(root)
 end
 
 
@@ -431,7 +489,7 @@ local function startCollapse(root, kind, settings, hitPosition, hitNormal, shotD
 				end
 			end
 
-			local remainingCells = collectCells(root)
+			local remainingCells = dropUnsupported(root, kind, settings, hitPosition, data)
 			local remaining = sumCellHealth(remainingCells)
 			local ratio = remaining / maxHealth
 			root:SetAttribute("Integrity", remaining)
@@ -520,7 +578,7 @@ local function applyCellHit(root, kind, hitInstance, hitPosition, hitNormal, sho
 		end
 	end
 
-	local remainingCells = collectCells(root)
+	local remainingCells = dropUnsupported(root, kind, settings, hitPosition, data)
 	local remaining = sumCellHealth(remainingCells)
 	local ratio = remaining / maxHealth
 	root:SetAttribute("Integrity", remaining)
@@ -642,7 +700,7 @@ local function blastCover(root, kind, center, radius, damage, falloff)
 		end
 	end
 
-	local remainingCells = collectCells(root)
+	local remainingCells = dropUnsupported(root, kind, settings, center, data)
 	local remaining = sumCellHealth(remainingCells)
 	local ratio = remaining / maxHealth
 	root:SetAttribute("Integrity", remaining)

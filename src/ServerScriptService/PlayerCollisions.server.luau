@@ -6,6 +6,9 @@
 	Con mas de 20 corredores en una rampa de 16 studs, unos pocos quietos
 	cerrarian el paso al puesto. Siguen chocando con la pista y las
 	coberturas, y el relevo no cambia: se mide por distancia.
+
+	Tampoco chocan con los escombros (Config.Destruction.Debris): un monton
+	de trozos no puede cerrar la pista ni servir de escalon.
 ]]
 
 local Players = game:GetService("Players")
@@ -15,13 +18,12 @@ local PhysicsService = game:GetService("PhysicsService")
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
 local GROUP = "Personajes"
-
-if Config.Runner.CollideWithPlayers then
-	return
-end
+local DEBRIS_GROUP = Config.Destruction.Debris.CollisionGroup
 
 PhysicsService:RegisterCollisionGroup(GROUP)
-PhysicsService:CollisionGroupSetCollidable(GROUP, GROUP, false)
+PhysicsService:RegisterCollisionGroup(DEBRIS_GROUP)
+PhysicsService:CollisionGroupSetCollidable(GROUP, GROUP, Config.Runner.CollideWithPlayers)
+PhysicsService:CollisionGroupSetCollidable(GROUP, DEBRIS_GROUP, false)
 
 local function setGroup(instance)
 	if instance:IsA("BasePart") then

@@ -94,19 +94,12 @@ end
 -- Forma de la astilla segun el material de la cobertura
 ----------------------------------------------------------------------
 local function shardSizeFor(kind, base)
-	if kind == "Crate" then
+	if kind == "Crate" or kind == "Barrel" then
 		-- Madera: astillas alargadas.
 		return Vector3.new(
 			base * rng:NextNumber(0.25, 0.45),
 			base * rng:NextNumber(0.25, 0.45),
 			base * rng:NextNumber(1.8, 4.2)
-		)
-	elseif kind == "Barrel" then
-		-- Metal: placas delgadas y largas.
-		return Vector3.new(
-			base * rng:NextNumber(0.12, 0.25),
-			base * rng:NextNumber(0.7, 1.4),
-			base * rng:NextNumber(1.4, 2.8)
 		)
 	end
 	-- Concreto: bloques mas cubicos.

@@ -11,7 +11,7 @@
 
 local Config = {}
 
-Config.Version = "0.33.0"
+Config.Version = "0.34.0"
 
 
 ----------------------------------------------------------------------
@@ -56,6 +56,9 @@ Config.Destruction = {
 			-- el interior de la caja.
 			Divisions = Vector3.new(2, 2, 2),
 			CellHealth = 100,
+			-- Trozos que suelta cada celda, como parte de su tamano.
+			Pieces = { Vector3.new(0.9, 0.12, 0.3), Vector3.new(0.14, 0.8, 0.28) },
+			Density = 0.35,
 			Color = Color3.fromRGB(128, 94, 66),
 			ColorSpread = 0.16, -- diferencia de tono entre celdas (desgaste)
 			Material = Enum.Material.WoodPlanks,
@@ -69,6 +72,8 @@ Config.Destruction = {
 			-- los laterales siguen en pie hasta recibir fuego.
 			Divisions = Vector3.new(5, 2, 1),
 			CellHealth = 150,
+			Pieces = { Vector3.new(0.55, 0.35, 0.8), Vector3.new(0.35, 0.22, 0.6) },
+			Density = 1.6, -- la piedra cae a plomo
 			Color = Color3.fromRGB(128, 124, 136),
 			ColorSpread = 0.22,
 			Material = Enum.Material.Cobblestone,
@@ -85,6 +90,10 @@ Config.Destruction = {
 			Round = true,
 			Bulge = 1.12, -- ancho extra de la seccion del centro
 			CellHealth = 80,
+			Pieces = {
+				Vector3.new(1.3, 0.08, 0.26), Vector3.new(1.1, 0.26, 0.08), Vector3.new(0.9, 0.08, 0.24),
+			},
+			Density = 0.35,
 			Color = Color3.fromRGB(118, 78, 58),
 			ColorSpread = 0.1,
 			Material = Enum.Material.WoodPlanks,
@@ -120,28 +129,32 @@ Config.Destruction = {
 		AtRemainingFraction = 0.22,
 		CellsPerStep = 2,
 		StepInterval = 0.16,
-		-- Velocidad inicial de la celda al desprenderse (studs/s).
-		FallVelocity = 5,
-		Spin = 7,
+	},
+
+	-- Marcas de dano que dibuja cada cliente (CoverLookClient). Grietas por
+	-- celda en cada etapa de Stages, y agujeros donde entran las balas.
+	Marks = {
+		CracksPerStage = { 0, 2, 5 },
+		CrackColor = Color3.fromRGB(22, 17, 20),
+		HoleSize = 0.42,
+		HoleColor = Color3.fromRGB(14, 11, 13),
+		MaxHoles = 40,
+		LooseFallTime = 1.6, -- lo que se ve caer un liston o un aro suelto
 	},
 
 	-- Escombros fisicos del servidor. Duran Lifetime segundos (menos que
 	-- Restore.Delay: un escombro en el sitio de una mina no la deja volver)
 	-- y nunca pasan de MaxActive: los mas viejos se desvanecen.
 	--
-	-- SizeFactor reduce la pieza respecto a la celda original: asi los
-	-- escombros se leen como trozos y no como bloques gigantes. Density
-	-- baja (0.35) los hace ligeros para que no se sientan como piedras.
+	-- La forma y el peso dependen del material: Cells[tipo].Pieces/Density.
 	Debris = {
 		Enabled = true,
 		FolderName = "EscombrosServidor",
 		MaxActive = 80,
+		HardLimit = 120, -- tope total, con los que se desvanecen
 		Lifetime = 20,
 		FadeTime = 0.6,
-		SizeFactor = 0.55,
-		MinSize = 0.3,
-		MaxSize = 2.2,
-		Density = 0.35,
+		CollisionGroup = "Escombros", -- no choca con los personajes
 		Friction = 0.85,
 		Elasticity = 0.05,
 		VelocityMin = 2.5,
