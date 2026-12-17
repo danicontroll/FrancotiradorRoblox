@@ -175,8 +175,8 @@ foreach ($file in $files) {
         }
         elseif ($token -eq "if") {
             # if-expresion (x = if cond then a else b) no lleva end.
-            # Solo se da detras de "=" en este proyecto.
-            if ($previous -ne "=") { $blocks++ }
+            # Va detras de "=", "(", "," o "return".
+            if ($previous -notin @("=", "(", ",", "return")) { $blocks++ }
         }
         elseif ($token -eq "end" -or $token -eq "until") {
             $blocks--

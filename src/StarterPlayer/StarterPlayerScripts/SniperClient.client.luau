@@ -682,8 +682,10 @@ end
 -- CameraType = Scriptable porque quitaria brazos y arma en primera persona.
 local LOCK_CAMERA_STEP = "SniperLockCamera"
 local lockCameraBound = false
--- Ultima orientacion con mira en movil (ver scaleTouchAim).
-local lastTouchAim = nil
+-- Orientacion que se ve y orientacion pedida por el jugador, en radianes
+-- (ver steadyAim). nil = todavia sin punto de partida.
+local shownAim = nil
+local wantedAim = nil
 
 local function getTrackAimCFrame()
 	local character = player.Character
@@ -717,39 +719,69 @@ local function applyInitialAim()
 	local cframe = camera and getTrackAimCFrame()
 	if cframe then
 		camera.CFrame = cframe
-		lastTouchAim = nil
+		shownAim = nil
+		wantedAim = nil
 	end
 end
 
--- Roblox no rebaja el giro tactil al hacer zoom. Se corrige aqui, justo
--- despues de su camara: solo se deja pasar la parte del giro que
--- corresponde al zoom de la mira. Su camara parte de este resultado en el
--- siguiente frame, asi que no hay saltos.
-local function scaleTouchAim()
+-- Parte del giro de Roblox que se deja pasar.
+local function aimAmount()
+	if TouchControls.isTouch() then
+		if not aiming then
+			return 1
+		end
+		return currentScopeData().Zoom / defaultFov * Config.Mobile.AimSensitivity
+	end
+	if not aiming then
+		return weapon.Aim.MouseSensitivity
+	end
+	-- Misma distancia en pantalla con cualquier aumento: se compara lo que
+	-- abarca la mira con lo que abarca la vista normal.
+	local zoom = math.tan(math.rad(currentScopeData().Zoom) / 2)
+		/ math.tan(math.rad(defaultFov) / 2)
+	return zoom * weapon.Aim.ScopeSensitivity
+end
+
+-- Roblox gira siempre lo mismo por cada paso del raton (o del dedo),
+-- aunque haya zoom: con la mira 12x un solo paso movia la imagen unos 50
+-- pixeles y se veia a saltos. Se corrige aqui, justo despues de su camara:
+-- solo pasa la parte del giro que corresponde al zoom y, con raton, se
+-- reparte en unos pocos frames para que no se noten los pasos. Su camara
+-- parte de este resultado en el siguiente frame, asi que no se acumula
+-- ningun desvio.
+local function steadyAim(dt)
 	local camera = workspace.CurrentCamera
-	if not (camera and equipped and aiming and TouchControls.isTouch()) then
-		lastTouchAim = nil
+	if not (camera and equipped) then
+		shownAim = nil
+		wantedAim = nil
 		return
 	end
 
-	local rotation = camera.CFrame.Rotation
-	if lastTouchAim then
-		local amount = math.clamp(
-			currentScopeData().Zoom / defaultFov * Config.Mobile.AimSensitivity, 0, 1
-		)
-		local oldPitch, oldYaw = lastTouchAim:ToOrientation()
-		local pitch, yaw = rotation:ToOrientation()
-		local turn = (yaw - oldYaw + math.pi) % (2 * math.pi) - math.pi
-		rotation = CFrame.fromOrientation(
-			oldPitch + (pitch - oldPitch) * amount, oldYaw + turn * amount, 0
-		)
-		camera.CFrame = CFrame.new(camera.CFrame.Position) * rotation
+	local pitch, yaw = camera.CFrame.Rotation:ToOrientation()
+	if not shownAim then
+		shownAim = Vector2.new(pitch, yaw)
+		wantedAim = shownAim
+		return
 	end
-	lastTouchAim = rotation
+
+	local amount = math.max(0, aimAmount())
+	local turn = (yaw - shownAim.Y + math.pi) % (2 * math.pi) - math.pi
+	local limit = math.rad(weapon.Aim.MaxPitch)
+	wantedAim = Vector2.new(
+		math.clamp(wantedAim.X + (pitch - shownAim.X) * amount, -limit, limit),
+		wantedAim.Y + turn * amount
+	)
+
+	local smoothing = if TouchControls.isTouch() then 0 else weapon.Aim.Smoothing
+	local blend = if smoothing > 0 then 1 - math.exp(-dt / smoothing) else 1
+	shownAim = shownAim:Lerp(wantedAim, blend)
+
+	camera.CFrame = CFrame.new(camera.CFrame.Position)
+		* CFrame.fromOrientation(shownAim.X, shownAim.Y, 0)
 end
 
 RunService:BindToRenderStep(
-	"SniperTouchAim", Enum.RenderPriority.Camera.Value + 1, scaleTouchAim
+	"SniperSteadyAim", Enum.RenderPriority.Camera.Value + 1, steadyAim
 )
 
 local function applyLockedCamera()
@@ -1269,35 +1301,107 @@ end
 ----------------------------------------------------------------------
 -- Disparo
 ----------------------------------------------------------------------
+local aimParams = RaycastParams.new()
+aimParams.FilterType = Enum.RaycastFilterType.Exclude
+aimParams.IgnoreWater = true
+
+-- Punto que hay en el centro de la pantalla. El servidor dispara desde la
+-- cabeza, no desde la camara: si se le mandara solo una direccion, el
+-- impacto quedaria algo desviado de la cruz. Con el punto exacto, las dos
+-- lineas se juntan en el objetivo.
 local function getAimPoint()
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return nil
 	end
-	-- Siempre al centro de la pantalla: el punto de mira y el disparo
-	-- tienen que coincidir, tanto sin apuntar como con la mira puesta.
-	return camera.CFrame.Position + camera.CFrame.LookVector * 4000
+	local origin = camera.CFrame.Position
+	local look = camera.CFrame.LookVector
+	-- Los muros invisibles de la torre frenan al jugador, asi que Roblox
+	-- tambien los devuelve aqui aunque tengan CanQuery = false.
+	aimParams.FilterDescendantsInstances = {
+		player.Character, workspace:FindFirstChild("MurosTorreLocal"),
+	}
+	local result = workspace:Raycast(origin, look * currentScopeData().Range, aimParams)
+	-- Algo pegado a la cara no sirve de referencia: torceria el disparo.
+	if result and result.Distance > weapon.Aim.MinTargetDistance then
+		return result.Position
+	end
+	return origin + look * 4000
 end
 
 
 ----------------------------------------------------------------------
 -- Laser de apuntado (solo pide; el servidor calcula el impacto)
 ----------------------------------------------------------------------
--- El punto se envia justo antes de cada frame (RenderStepped), asi el haz
--- sigue al raton/la mira en tiempo real y no salta cada 0.05 s. Si por
--- configuracion se pide un intervalo mayor que 0, se respeta ese ritmo.
 -- Al soltar el rifle, al recargar o al desapuntar (si OnlyWhenScoped),
 -- se manda un unico aviso de "apagado".
+--
+-- El haz del servidor llega con el retraso de la red y se veia a tirones
+-- dentro de la mira. El francotirador lo oculta y dibuja el suyo, pegado
+-- al centro de la pantalla; los demas siguen viendo el del servidor.
 local laser = weapon.Laser
 if laser and laser.Enabled ~= false and LaserAimEvent then
 	local active = false
 	local interval = laser.UpdateRate or 0
 	local lastSend = 0
 
-	RunService.RenderStepped:Connect(function()
+	local function laserPart(name, shape, color, transparency)
+		local part = Instance.new("Part")
+		part.Name = name
+		part.Shape = shape
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Material = Enum.Material.Neon
+		part.Color = color
+		part.Transparency = transparency
+		return part
+	end
+	local beam = laserPart("HazLocal", Enum.PartType.Block, laser.Color, laser.Transparency)
+	local dot = laserPart("PuntoLocal", Enum.PartType.Ball, laser.DotColor, laser.DotTransparency)
+
+	local function drawLocal(target)
+		local handle = currentTool and currentTool:FindFirstChild("Handle")
+		local visible = target ~= nil and handle ~= nil
+		beam.Parent = if visible then workspace else nil
+		dot.Parent = if visible and laser.DotEnabled ~= false then workspace else nil
+
+		local shared = workspace:FindFirstChild("SniperLaser")
+		if shared then
+			for _, part in ipairs(shared:GetChildren()) do
+				part.LocalTransparencyModifier = if equipped then 1 else 0
+			end
+		end
+		if not visible then
+			return
+		end
+
+		local camera = workspace.CurrentCamera
+		local muzzle = handle.Position + handle.CFrame.LookVector * weapon.MuzzleOffset
+		local reach = currentScopeData().Range
+		local offset = target - camera.CFrame.Position
+		if offset.Magnitude > reach then
+			target = camera.CFrame.Position + offset.Unit * reach
+		end
+		local distance = (target - muzzle).Magnitude
+		beam.Size = Vector3.new(laser.Thickness, laser.Thickness, math.max(0.1, distance))
+		beam.CFrame = CFrame.lookAt(muzzle:Lerp(target, 0.5), target)
+		-- Dentro de la mira el punto crece con el zoom y tapaba el objetivo:
+		-- se mantiene del mismo tamano en pantalla.
+		local seen = 2 * (target - camera.CFrame.Position).Magnitude
+			* math.tan(math.rad(camera.FieldOfView) / 2) * laser.DotScreenSize
+		dot.Size = Vector3.one * math.min(laser.DotSize, seen)
+		dot.CFrame = CFrame.new(target)
+	end
+
+	-- Despues de steadyAim: se usa la camara definitiva del frame.
+	RunService:BindToRenderStep("SniperLaser", Enum.RenderPriority.Camera.Value + 3, function()
 		local shouldShow = equipped
 			and not state.reloading
 			and (laser.OnlyWhenScoped ~= true or aiming)
+		drawLocal(if shouldShow then getAimPoint() else nil)
 
 		if not shouldShow then
 			if active then
@@ -1352,7 +1456,7 @@ local function requestFire()
 
 	if aiming then
 		local zoom = currentScopeData().Zoom
-		workspace.CurrentCamera.FieldOfView = zoom + 5
+		workspace.CurrentCamera.FieldOfView = zoom * (1 + weapon.Aim.ShotKick)
 		task.delay(0.07, function()
 			if aiming then
 				workspace.CurrentCamera.FieldOfView = currentScopeData().Zoom

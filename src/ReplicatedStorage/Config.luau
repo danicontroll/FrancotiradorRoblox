@@ -11,7 +11,7 @@
 
 local Config = {}
 
-Config.Version = "0.30.0"
+Config.Version = "0.31.0"
 
 
 ----------------------------------------------------------------------
@@ -349,6 +349,22 @@ Config.Weapon = {
 		},
 	},
 
+	-- Apuntado con raton. La sensibilidad de los ajustes de Roblox de cada
+	-- jugador se sigue aplicando; esto la multiplica. En movil manda
+	-- Config.Mobile.AimSensitivity.
+	Aim = {
+		MouseSensitivity = 1, -- con el rifle y sin la mira (1 = la de Roblox)
+		-- Con la mira. 1 = la imagen se mueve en pantalla lo mismo que sin
+		-- zoom, en las tres miras. Mas bajo = mas preciso y mas lento.
+		ScopeSensitivity = 0.5,
+		-- Segundos en los que se reparte cada paso del raton. 0 = sin
+		-- suavizado; por encima de 0.05 la mira ya se siente pesada.
+		Smoothing = 0.02,
+		MaxPitch = 80, -- grados hacia arriba o hacia abajo
+		ShotKick = 0.08, -- parte del zoom que se abre un instante al disparar
+		MinTargetDistance = 8, -- studs: mas cerca no se usa como objetivo
+	},
+
 	-- El rifle del puesto es un objeto unico: lo asigna RoleService
 	-- (D-10) al primero que llega. No hay recogida con reaparicion.
 
@@ -440,6 +456,8 @@ Config.Weapon = {
 		DotColor = Color3.fromRGB(255, 90, 90),
 		DotTransparency = 0.15,
 		DotSize = 0.45,
+		-- Tope para el francotirador: parte del alto de la pantalla.
+		DotScreenSize = 0.008,
 	},
 
 	-- Sonido del disparo. Se reproduce en el servidor desde el Handle del
@@ -809,7 +827,8 @@ Config.Mine = {
 		ExplosionCount = 2, -- explosiones en la zona para abrirlo
 		ZoneRadius = 12, -- studs que cuentan como la misma zona
 		MinSpacing = 22, -- separacion entre huecos, para que siempre haya paso
-		MaxHoles = 8,		SizeX = 10, -- ancho del hueco (studs, eje X)
+		MaxHoles = 8,
+		SizeX = 10, -- ancho del hueco (studs, eje X)
 		SizeZ = 10, -- largo del hueco (studs, eje Z)
 		EdgeChunkCount = 6, -- trozos rotos en el borde del hueco
 		EdgeChunkSizeMin = Vector3.new(0.8, 0.4, 1.0),
