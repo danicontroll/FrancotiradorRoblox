@@ -11,7 +11,7 @@
 
 local Config = {}
 
-Config.Version = "0.31.0"
+Config.Version = "0.32.0"
 
 
 ----------------------------------------------------------------------
@@ -119,9 +119,9 @@ Config.Destruction = {
 		Spin = 7,
 	},
 
-	-- Escombros fisicos del servidor. Se conservan hasta el final de la
-	-- ronda (Lifetime = 0), pero nunca por encima de MaxActive: si se
-	-- supera el presupuesto, las piezas mas viejas se desvanecen.
+	-- Escombros fisicos del servidor. Duran Lifetime segundos (menos que
+	-- Restore.Delay: un escombro en el sitio de una mina no la deja volver)
+	-- y nunca pasan de MaxActive: los mas viejos se desvanecen.
 	--
 	-- SizeFactor reduce la pieza respecto a la celda original: asi los
 	-- escombros se leen como trozos y no como bloques gigantes. Density
@@ -130,7 +130,7 @@ Config.Destruction = {
 		Enabled = true,
 		FolderName = "EscombrosServidor",
 		MaxActive = 80,
-		Lifetime = 0,
+		Lifetime = 20,
 		FadeTime = 0.6,
 		SizeFactor = 0.55,
 		MinSize = 0.3,
@@ -186,18 +186,16 @@ Config.Destruction = {
 ----------------------------------------------------------------------
 -- RESTAURACION DE COBERTURAS Y MINAS
 ----------------------------------------------------------------------
--- Coberturas y minas comparten una cola global FIFO: cada objeto vuelve
--- a aparecer en el mismo orden en que fue destruido. Una cobertura que
--- recibe dano vuelve a su estado inicial pasado CoverDelay desde el
--- PRIMER golpe. Si llega a destruirse, el contador se reinicia en ese
--- momento y se mueve al final de la cola, para que este ausente los 2
--- minutos completos. Las minas usan Mine.RespawnTime y tambien respetan
--- el orden de destruccion.
+-- Coberturas y minas comparten una cola (RestoreQueue): cada una vuelve a
+-- su sitio original pasado Delay, en el orden en que cayeron. El tiempo
+-- cuenta desde que la cobertura queda destruida del todo, o desde que la
+-- mina explota. Si el sitio esta ocupado por un jugador o por otra
+-- cobertura, espera ahi sin perder el turno y sin frenar a las demas.
 Config.Restore = {
 	Enabled = true,
-	CoverDelay = 120, -- segundos (2 minutos)
-	Interval = 0.4, -- pausa entre dos reapariciones (orden visible)
-	Retry = 2, -- reintento si el objeto no se puede restaurar aun
+	Delay = 30, -- segundos
+	Interval = 0.2, -- pausa entre dos reapariciones (orden visible)
+	Retry = 1, -- segundos entre intentos si el sitio esta ocupado
 }
 
 
@@ -715,10 +713,6 @@ Config.Mine = {
 		Delay = 0.15,
 		MaxMines = 5, -- minas por cadena como maximo, contando la primera
 	},
-	-- Las minas comparten la cola FIFO de restauracion con las
-	-- coberturas: vuelven en el orden en que explotaron, 2 minutos
-	-- despues (Config.Mine.RespawnTime).
-	RespawnTime = 120,
 
 	-- Efecto visual. Cada cliente lo dibuja con PoolSize juegos de piezas
 	-- que se reutilizan. La onda llega hasta BlastRadius: ensena el alcance.
@@ -821,7 +815,8 @@ Config.Mine = {
 	},
 
 	-- Hueco real en el piso tras varias explosiones en la misma zona: se
-	-- puede caer por el. Se repara en cada relevo (MineReset).
+	-- puede caer por el. Se repara cuando vuelve la mina o la cobertura que
+	-- habia ahi, y en cada relevo (MineReset).
 	Hole = {
 		Enabled = true,
 		ExplosionCount = 2, -- explosiones en la zona para abrirlo

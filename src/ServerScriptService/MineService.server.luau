@@ -26,7 +26,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local mineConfig = Config.Mine
 local CoverDestruction = require(script.Parent:WaitForChild("CoverDestructionService"))
-local RestoreQueue = require(script.Parent:WaitForChild("RestoreQueue"))
+local MapBuilder = require(script.Parent:WaitForChild("MapBuilder"))
 local SpawnProtection = require(script.Parent:WaitForChild("SpawnProtection"))
 local ScoreService = require(script.Parent:WaitForChild("ScoreService"))
 
@@ -42,9 +42,9 @@ local removedFloorParts = {}
 local addedFloorParts = {}
 
 -- Donde exploto cada mina y donde hay huecos desde la ultima reparacion.
--- Se lleva por zona, no por mina, porque las minas reaparecen al azar.
+-- Se lleva por zona, no por mina: dos minas vecinas suman.
 local recentBlasts = {}
-local holes = {}
+local holes = {} -- { position = Vector3, edges = { piezas del borde } }
 
 -- Avisos a los clientes: una explosion, y la pista reparada.
 local remotes = ReplicatedStorage:FindFirstChild("SniperRemotes")
@@ -215,7 +215,6 @@ local function buildMine(position, index)
 	return {
 		model = model,
 		position = position,
-		spawnPosition = position,
 		index = index,
 		active = true,
 		fusing = false,
@@ -257,8 +256,8 @@ end
 local function isNearHole(position, margin)
 	local settings = mineConfig.Hole
 	for _, hole in ipairs(holes) do
-		if math.abs(hole.X - position.X) < settings.SizeX / 2 + margin
-			and math.abs(hole.Z - position.Z) < settings.SizeZ / 2 + margin then
+		if math.abs(hole.position.X - position.X) < settings.SizeX / 2 + margin
+			and math.abs(hole.position.Z - position.Z) < settings.SizeZ / 2 + margin then
 			return true
 		end
 	end
@@ -266,42 +265,45 @@ local function isNearHole(position, margin)
 end
 
 
-local function isClear(x, z, ignoreMine)
-	if not folder then
-		return true
-	end
-	if isNearHole(Vector3.new(x, 0, z), mineConfig.BaseSize / 2) then
-		return false
-	end
-
-	-- Evita colocar una mina encima de otra (isClear ignora la carpeta
-	-- completa de minas para no bloquearse a si misma).
+-- Jugadores, coberturas o escombros encima del sitio de una mina.
+local function isOccupied(x, z)
 	local clearance = mineConfig.Clearance or 5
-	local minDist2 = (clearance * 2) * (clearance * 2)
-	for _, other in ipairs(mines) do
-		if other ~= ignoreMine then
-			local dx = other.position.X - x
-			local dz = other.position.Z - z
-			if (dx * dx + dz * dz) < minDist2 then
-				return false
-			end
-		end
-	end
-
 	local params = OverlapParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { folder, getCraterFolder() }
 	params.RespectCanCollide = false
 
 	local size = Vector3.new(clearance * 2, 8, clearance * 2)
-	local parts = Workspace:GetPartBoundsInBox(CFrame.new(x, 4, z), size, params)
-	for _, part in ipairs(parts) do
+	for _, part in ipairs(Workspace:GetPartBoundsInBox(CFrame.new(x, 4, z), size, params)) do
 		if not isIgnoredPart(part) then
+			return true
+		end
+	end
+	return false
+end
+
+
+local function isClear(x, z)
+	if not folder then
+		return true
+	end
+
+	-- Evita colocar una mina encima de otra.
+	local clearance = mineConfig.Clearance or 5
+	local minDist2 = (clearance * 2) * (clearance * 2)
+	for _, other in ipairs(mines) do
+		local dx = other.position.X - x
+		local dz = other.position.Z - z
+		if (dx * dx + dz * dz) < minDist2 then
 			return false
 		end
 	end
 
-	-- Debe haber piso debajo (si hubo un hueco, no reaparecer ahi).
+	if isOccupied(x, z) then
+		return false
+	end
+
+	-- Debe haber piso debajo.
 	local rayParams = RaycastParams.new()
 	rayParams.FilterType = Enum.RaycastFilterType.Exclude
 	rayParams.FilterDescendantsInstances = { folder, getCraterFolder() }
@@ -318,61 +320,6 @@ local function isClear(x, z, ignoreMine)
 	end
 
 	return true
-end
-
-
-local function getMineRows()
-	local rows = {}
-	local z = mineConfig.StartZ
-	while z <= mineConfig.EndZ do
-		table.insert(rows, z)
-		z += mineConfig.RowSpacing
-	end
-	return rows
-end
-
-
-local function findRandomMinePosition(ignoreMine)
-	local lanes = mineConfig.Lanes or {}
-	local laneCount = #lanes
-	if laneCount == 0 then
-		return nil
-	end
-
-	local rows = getMineRows()
-	local rowCount = #rows
-	if rowCount == 0 then
-		return nil
-	end
-
-	local rng = Random.new()
-	local rowStart = rng:NextInteger(1, rowCount)
-	local laneStart = rng:NextInteger(1, laneCount)
-
-	for rowOffset = 0, rowCount - 1 do
-		local z = rows[((rowStart - 1 + rowOffset) % rowCount) + 1]
-		for laneOffset = 0, laneCount - 1 do
-			local x = lanes[((laneStart - 1 + laneOffset) % laneCount) + 1]
-			if isClear(x, z, ignoreMine) then
-				return Vector3.new(x, 0, z)
-			end
-		end
-	end
-
-	return nil
-end
-
-
-local function moveMine(mine, newPosition)
-	if not mine or not mine.model then
-		return
-	end
-	local old = mine.position
-	local delta = newPosition - old
-	if delta.Magnitude > 0.01 then
-		mine.model:PivotTo(mine.model:GetPivot() + delta)
-	end
-	mine.position = newPosition
 end
 
 
@@ -501,7 +448,9 @@ local function cutFloor(floor, minX, maxX, minZ, maxZ)
 end
 
 
-local function openFloorHole(position)
+-- Quita el suelo del rectangulo del hueco. Devuelve una pieza cortada, o
+-- nil si ahi no habia suelo.
+local function cutHole(position)
 	local settings = mineConfig.Hole
 
 	local halfX = settings.SizeX / 2
@@ -518,16 +467,67 @@ local function openFloorHole(position)
 		Vector3.new(settings.SizeX, 1, settings.SizeZ),
 		params
 	)
-	if #floors == 0 then
-		return false
-	end
-
-	local material = floors[1].Material
-	local surfaceY = floors[1].Position.Y + floors[1].Size.Y / 2
 	for _, floor in ipairs(floors) do
 		cutFloor(floor, minX, maxX, minZ, maxZ)
 	end
-	table.insert(holes, position)
+	return floors[1]
+end
+
+
+-- Tapa los huecos que pisaria algo de ese radio. Las piezas de suelo se
+-- comparten entre huecos: se repone todo y se vuelven a cortar los demas.
+local function repairFloor(position, radius)
+	if not isNearHole(position, radius) then
+		return
+	end
+	local settings = mineConfig.Hole
+	local closed = {}
+	for index = #holes, 1, -1 do
+		local hole = holes[index]
+		if math.abs(hole.position.X - position.X) < settings.SizeX / 2 + radius
+			and math.abs(hole.position.Z - position.Z) < settings.SizeZ / 2 + radius then
+			for _, part in ipairs(hole.edges) do
+				part:Destroy()
+			end
+			table.insert(closed, hole.position)
+			table.remove(holes, index)
+		end
+	end
+
+	restoreFloorHoles()
+	for _, hole in ipairs(holes) do
+		cutHole(hole.position)
+	end
+	-- El suelo vuelve nuevo: harian falta otra vez todas las explosiones.
+	for index = #recentBlasts, 1, -1 do
+		for _, center in ipairs(closed) do
+			if (recentBlasts[index] - center).Magnitude <= settings.ZoneRadius then
+				table.remove(recentBlasts, index)
+				break
+			end
+		end
+	end
+	for _, center in ipairs(closed) do
+		RepairedEvent:FireAllClients(center)
+	end
+end
+
+MapBuilder.repairFloor = repairFloor
+
+
+local function openFloorHole(position)
+	local settings = mineConfig.Hole
+	local floor = cutHole(position)
+	if not floor then
+		return false
+	end
+
+	local material = floor.Material
+	local surfaceY = floor.Position.Y + floor.Size.Y / 2
+	local minX, maxX = position.X - settings.SizeX / 2, position.X + settings.SizeX / 2
+	local minZ, maxZ = position.Z - settings.SizeZ / 2, position.Z + settings.SizeZ / 2
+	local hole = { position = position, edges = {} }
+	table.insert(holes, hole)
 
 	-- Borde roto alrededor del hueco para que se vea fracturado.
 	local rng = Random.new()
@@ -558,7 +558,7 @@ local function openFloorHole(position)
 			* CFrame.Angles(0, rng:NextNumber(-math.pi, math.pi), 0)
 			* CFrame.Angles(rng:NextNumber(-tilt, tilt), 0, rng:NextNumber(-tilt, tilt))
 
-		makePart({
+		local edge = makePart({
 			Name = "BordeHueco",
 			CanQuery = false,
 			Material = material,
@@ -568,7 +568,8 @@ local function openFloorHole(position)
 		}, getCraterFolder())
 
 		local topHeight = math.max(0.05, size.Y * 0.2)
-		makePart({
+		table.insert(hole.edges, edge)
+		table.insert(hole.edges, makePart({
 			Name = "BordeHuecoTop",
 			CanQuery = false,
 			CastShadow = false,
@@ -576,7 +577,7 @@ local function openFloorHole(position)
 			Color = settings.EdgeTopColor,
 			Size = Vector3.new(size.X * 0.96, topHeight, size.Z * 0.96),
 			CFrame = cf * CFrame.new(0, size.Y / 2 - topHeight / 2, 0),
-		}, getCraterFolder())
+		}, getCraterFolder()))
 	end
 
 	return true
@@ -596,7 +597,7 @@ local function registerBlast(position)
 		return
 	end
 	for _, hole in ipairs(holes) do
-		if (hole - position).Magnitude < settings.MinSpacing then
+		if (hole.position - position).Magnitude < settings.MinSpacing then
 			return
 		end
 	end
@@ -780,6 +781,23 @@ local function activateMine(mine)
 	mine.model.Parent = folder
 end
 
+
+-- Vuelve a poner una mina en su sitio pasado ese tiempo. Si el sitio esta
+-- ocupado espera: reaparecer debajo de alguien lo mataria sin aviso.
+local function scheduleMine(mine, delay)
+	MapBuilder.getRestoreQueue():schedule("mine:" .. mine.index, delay, function()
+		if not started or not folder or not folder.Parent or mine.active then
+			return true
+		end
+		if isOccupied(mine.position.X, mine.position.Z) then
+			return false
+		end
+		repairFloor(mine.position, mineConfig.BaseSize / 2)
+		activateMine(mine)
+		return true
+	end)
+end
+
 -- Cubierto = una cobertura tapa tanto el torso como la cabeza.
 local function isCovered(position, character, params)
 	for _, partName in ipairs({ "HumanoidRootPart", "Head" }) do
@@ -859,22 +877,9 @@ local function detonate(mine, now)
 
 	-- La mina entra en la cola FIFO en el instante en que explota,
 	-- antes de que su onda destruya coberturas: asi reaparece antes que
-	-- los objetos que rompio. Al reaparecer elige una posicion aleatoria
-	-- libre; si no hay sitio, vuelve a su posicion original.
-	if mineConfig.RespawnTime > 0 then
-		RestoreQueue.schedule(
-			"mine:" .. tostring(mine.index),
-			function()
-				if not started or not folder or not folder.Parent then
-					return true
-				end
-				moveMine(mine, findRandomMinePosition(mine) or mine.spawnPosition)
-				activateMine(mine)
-				return true
-			end,
-			mineConfig.RespawnTime,
-			true
-		)
+	-- los objetos que rompio.
+	if Config.Restore.Enabled then
+		scheduleMine(mine, Config.Restore.Delay)
 	end
 
 	local position = mine.position + Vector3.new(0, 1, 0)
@@ -976,21 +981,19 @@ local function respawnAllMines()
 	table.clear(holes)
 	RepairedEvent:FireAllClients()
 
-	for _, mine in ipairs(mines) do
-		RestoreQueue.cancel("mine:" .. tostring(mine.index))
-		moveMine(mine, mine.spawnPosition)
-	end
-
+	local queue = MapBuilder.getRestoreQueue()
 	local count = 0
 	for _, mine in ipairs(mines) do
-		-- Si hay un corredor o una cobertura en su sitio, la mina explotaria
-		-- al instante: se busca otra posicion libre.
-		if not isClear(mine.position.X, mine.position.Z, mine) then
-			moveMine(mine, findRandomMinePosition(mine) or mine.spawnPosition)
+		queue:cancel("mine:" .. mine.index)
+		if not mine.active then
+			-- Sin jugadores ni coberturas encima vuelve ya; si no, espera.
+			if isOccupied(mine.position.X, mine.position.Z) then
+				scheduleMine(mine, 0)
+			else
+				activateMine(mine)
+				count += 1
+			end
 		end
-
-		activateMine(mine)
-		count += 1
 	end
 	return count
 end

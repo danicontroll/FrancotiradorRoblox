@@ -1,169 +1,116 @@
 --[[
 	RestoreQueue.luau
-	ModuleScript (servidor) que debe vivir en ServerScriptService.
+	ModuleScript (servidor). Sistema reutilizable: no depende de ningun
+	objeto, nombre ni regla de este juego (ver el README, ficha QUEUE-001).
 
-	Cola FIFO de restauraciones para coberturas y minas. Cada objeto se
-	apunta cuando se destruye y vuelve a aparecer en el MISMO orden en que
-	fue destruido, sin importar si es una cobertura o una mina.
+	Cola de restauraciones por orden de llegada (FIFO). Cada objeto se
+	apunta cuando se destruye y vuelve pasado su tiempo, en el mismo orden.
 
-	La cola es global: primero entra, primero se restaura. Entre dos
-	restauraciones se espera Config.Restore.Interval para que el orden se
-	vea claramente.
+	local queue = RestoreQueue.new({ Interval = 0.2, Retry = 1 })
+	queue:schedule("caja-1", 30, function(key)
+		return true  -- restaurado: sale de la cola
+		-- false: su sitio esta ocupado, se reintenta
+	end)
 
-	El callback devuelve true cuando el objeto ya esta restaurado (se saca
-	de la cola) o false si hay que reintentar sin perder la posicion
-	(por ejemplo, una cobertura que un jugador esta arrastrando).
+	Reglas:
+	  - Cada clave solo puede estar una vez: apuntarla de nuevo no hace
+	    nada, asi que no se puede duplicar ni reiniciar su tiempo.
+	  - Si un objeto no puede volver aun, conserva su turno: se prueba
+	    antes que los que llegaron despues. Los demas no se quedan
+	    esperando, para que nadie pueda atascar la cola ocupando un sitio.
+	  - Solo se restaura un objeto a la vez, con Interval segundos entre
+	    uno y otro: se ve el orden y se reparte el trabajo.
 ]]
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local Config = require(ReplicatedStorage:WaitForChild("Config"))
-
 local RestoreQueue = {}
+RestoreQueue.__index = RestoreQueue
 
-local entries = {}
-local byKey = {}
+local POLL = 0.1 -- segundos entre revisiones cuando no toca nada
 
 
-local function getTiming()
-	local restore = Config.Restore or {}
-
-	local interval = restore.Interval
-	if typeof(interval) ~= "number" then
-		interval = 0.4
-	end
-
-	local retry = restore.Retry
-	if typeof(retry) ~= "number" then
-		retry = 2
-	end
-
-	return {
-		interval = math.max(0, interval),
-		retry = math.max(0.1, retry),
-	}
+function RestoreQueue.new(options)
+	options = options or {}
+	local self = setmetatable({
+		interval = math.max(0, options.Interval or 0.2),
+		retry = math.max(POLL, options.Retry or 1),
+		entries = {},
+		byKey = {},
+		stopped = false,
+	}, RestoreQueue)
+	task.spawn(function()
+		while not self.stopped do
+			task.wait(if self:step() then self.interval else POLL)
+		end
+	end)
+	return self
 end
 
 
-local function removeEntry(entry)
-	local index = table.find(entries, entry)
+function RestoreQueue:remove(entry)
+	local index = table.find(self.entries, entry)
 	if index then
-		table.remove(entries, index)
+		table.remove(self.entries, index)
 	end
-	if byKey[entry.key] == entry then
-		byKey[entry.key] = nil
+	if self.byKey[entry.key] == entry then
+		self.byKey[entry.key] = nil
 	end
 end
 
 
--- Apunta un objeto. Si ya estaba en la cola:
---   restart = false -> se respeta su turno actual.
---   restart = true  -> se mueve al final (se destruyo mas tarde).
-function RestoreQueue.schedule(key, callback, delay, restart)
-	if typeof(key) ~= "string" or typeof(callback) ~= "function" then
-		return false
-	end
-
-	if typeof(delay) ~= "number" then
-		local restore = Config.Restore or {}
-		delay = restore.CoverDelay or 120
-	end
-
-	local existing = byKey[key]
-	if existing then
-		if not restart then
-			return false
-		end
-		removeEntry(existing)
-	end
-
-	local entry = {
-		key = key,
-		callback = callback,
-		dueAt = os.clock() + math.max(0, delay),
-	}
-	entries[#entries + 1] = entry
-	byKey[key] = entry
-	return true
-end
-
-
-function RestoreQueue.cancel(key)
-	local entry = byKey[key]
-	if not entry then
-		return false
-	end
-	removeEntry(entry)
-	return true
-end
-
-
-function RestoreQueue.clear()
-	entries = {}
-	byKey = {}
-end
-
-
-function RestoreQueue.count()
-	return #entries
-end
-
-
-function RestoreQueue.peekKey()
-	local entry = entries[1]
-	return entry and entry.key or nil
-end
-
-
-local function run()
-	while true do
-		local timing = getTiming()
-		local entry = entries[1]
-
-		if not entry then
-			task.wait(0.25)
-			continue
-		end
-
-		local now = os.clock()
-		if now < entry.dueAt then
-			task.wait(math.min(entry.dueAt - now, 0.25))
-			continue
-		end
-
-		-- Solo se procesa la cabeza. Si el callback devuelve false se
-		-- reintenta en unos segundos sin adelantar a los demas.
-		local called, ok = pcall(entry.callback, entry.key)
-		if not called then
-			warn("[RestoreQueue] Error al restaurar " .. tostring(entry.key) .. ": " .. tostring(ok))
-			ok = true
-		end
-		if ok == false then
-			entry.dueAt = os.clock() + timing.retry
-			task.wait(timing.retry)
-			continue
-		end
-
-		if entries[1] == entry then
-			table.remove(entries, 1)
-		else
-			local index = table.find(entries, entry)
-			if index then
-				table.remove(entries, index)
+-- Restaura el primer objeto que este listo. Devuelve true si lo hizo.
+function RestoreQueue:step()
+	local now = os.clock()
+	for _, entry in ipairs(table.clone(self.entries)) do
+		if self.byKey[entry.key] == entry and now >= entry.dueAt then
+			local called, result = pcall(entry.callback, entry.key)
+			if not called then
+				-- Un objeto con error no puede parar a todos los demas.
+				warn("[RestoreQueue] Error al restaurar " .. entry.key .. ": " .. tostring(result))
 			end
-		end
-		if byKey[entry.key] == entry then
-			byKey[entry.key] = nil
-		end
-
-		if timing.interval > 0 then
-			task.wait(timing.interval)
+			if not called or result ~= false then
+				self:remove(entry)
+				return true
+			end
+			entry.dueAt = now + self.retry
 		end
 	end
+	return false
 end
 
 
-task.spawn(run)
+-- Apunta un objeto. Devuelve false si ya estaba en la cola.
+function RestoreQueue:schedule(key, delay, callback)
+	assert(typeof(key) == "string", "key debe ser texto")
+	assert(typeof(callback) == "function", "callback debe ser una funcion")
+	if self.byKey[key] then
+		return false
+	end
+	local entry = { key = key, dueAt = os.clock() + math.max(0, delay), callback = callback }
+	table.insert(self.entries, entry)
+	self.byKey[key] = entry
+	return true
+end
+
+
+function RestoreQueue:cancel(key)
+	local entry = self.byKey[key]
+	if entry then
+		self:remove(entry)
+	end
+	return entry ~= nil
+end
+
+
+function RestoreQueue:count()
+	return #self.entries
+end
+
+
+function RestoreQueue:destroy()
+	self.stopped = true
+	table.clear(self.entries)
+	table.clear(self.byKey)
+end
 
 
 return RestoreQueue

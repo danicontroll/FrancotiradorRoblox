@@ -627,6 +627,13 @@ remotes:WaitForChild(mineConfig.ExplodedRemote).OnClientEvent:Connect(function(p
 	end
 end)
 
-remotes:WaitForChild(mineConfig.RepairedRemote).OnClientEvent:Connect(clearCraters)
+-- Con posicion solo se ha reparado ese trozo de suelo; sin ella, la pista.
+remotes:WaitForChild(mineConfig.RepairedRemote).OnClientEvent:Connect(function(position)
+	if position then
+		removeCratersNear(position)
+	else
+		clearCraters()
+	end
+end)
 
 print("[ExplosionClient] Efectos de minas listos (v" .. Config.Version .. ").")

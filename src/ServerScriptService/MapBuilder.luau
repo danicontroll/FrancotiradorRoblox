@@ -588,12 +588,24 @@ end
 ----------------------------------------------------------------------
 -- Al iniciar el servidor se guarda un clon limpio de cada cobertura.
 -- Los clones no tienen Parent (no se replican) y conservan atributos,
--- tamano, color y CFrame. La restauracion se apunta en una cola FIFO
--- compartida con las minas: pasado Config.Restore.CoverDelay se
--- sustituye por una copia nueva, aunque se haya destruido por completo,
--- y los objetos reaparecen en el orden en que fueron destruidos.
+-- tamano, color y CFrame. Al quedar destruida, una cobertura se apunta en
+-- la cola compartida con las minas y vuelve pasado Config.Restore.Delay a
+-- su sitio original, en el orden en que cayo. La que solo esta danada no
+-- se repara sola: conserva su dano hasta romperse o hasta el relevo.
 local coverSnapshots = {}
 local coverCounter = 0
+local restoreQueue = nil
+
+-- La rellena MineService: repara el suelo bajo algo que va a volver.
+MapBuilder.repairFloor = nil
+
+
+function MapBuilder.getRestoreQueue()
+	if not restoreQueue then
+		restoreQueue = RestoreQueue.new(getConfig().Restore)
+	end
+	return restoreQueue
+end
 
 
 local function allocCoverId()
@@ -633,38 +645,6 @@ function MapBuilder.captureCovers()
 end
 
 
--- Devuelve true cuando ya no queda nada que hacer (restaurada o
--- inexistente) y false si hay que reintentar sin perder el turno.
-function MapBuilder.restoreCover(id)
-	local snapshot = coverSnapshots[id]
-	if not snapshot then
-		return true
-	end
-
-	local root = Workspace:FindFirstChild(MAP_NAME)
-	local covers = root and root:FindFirstChild("Coberturas")
-	if not covers then
-		return true
-	end
-
-	for _, item in ipairs(covers:GetChildren()) do
-		if item:GetAttribute("CoverId") == id then
-			-- Si alguien la esta arrastrando, no se le desaparece de las
-			-- manos: la cola lo reintenta sin adelantar a los demas.
-			if item:GetAttribute("GrabbedBy") ~= nil then
-				return false
-			end
-			item:Destroy()
-		end
-	end
-
-	local clone = snapshot:Clone()
-	CollectionService:AddTag(clone, "Cover")
-	clone.Parent = covers
-	return true
-end
-
-
 -- Indica si algun personaje ocupa el sitio de una cobertura. Restaurarla
 -- ahi lo dejaria atrapado dentro o lo lanzaria por el aire.
 local function isOccupied(snapshot)
@@ -691,6 +671,57 @@ local function isOccupied(snapshot)
 end
 
 
+-- Otra cobertura arrastrada hasta el sitio de esta.
+local function isBlockedByCover(snapshot, covers)
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { covers }
+	for _, cell in ipairs(snapshot:GetChildren()) do
+		if cell:IsA("BasePart")
+			and #Workspace:GetPartBoundsInBox(cell.CFrame, cell.Size * 0.9, params) > 0 then
+			return true
+		end
+	end
+	return false
+end
+
+
+local function placeCover(snapshot, covers)
+	if MapBuilder.repairFloor then
+		local cframe, size = snapshot:GetBoundingBox()
+		MapBuilder.repairFloor(cframe.Position, math.max(size.X, size.Z) / 2)
+	end
+	local clone = snapshot:Clone()
+	CollectionService:AddTag(clone, "Cover")
+	clone.Parent = covers
+end
+
+
+-- Devuelve true cuando ya no queda nada que hacer (restaurada o
+-- inexistente) y false si su sitio esta ocupado: la cola lo reintenta
+-- sin que pierda el turno.
+function MapBuilder.restoreCover(id)
+	local snapshot = coverSnapshots[id]
+	local root = Workspace:FindFirstChild(MAP_NAME)
+	local covers = root and root:FindFirstChild("Coberturas")
+	if not snapshot or not covers then
+		return true
+	end
+
+	for _, item in ipairs(covers:GetChildren()) do
+		if item:GetAttribute("CoverId") == id then
+			return true -- ya esta en pie: no se duplica
+		end
+	end
+	if isOccupied(snapshot) or isBlockedByCover(snapshot, covers) then
+		return false
+	end
+
+	placeCover(snapshot, covers)
+	return true
+end
+
+
 -- Reparacion de la pista en cada relevo: devuelve las coberturas a su
 -- copia limpia y cancela su restauracion pendiente. Las que tienen un
 -- jugador encima se saltan y conservan su turno en la cola. A diferencia
@@ -707,7 +738,7 @@ function MapBuilder.resetCovers()
 		if isOccupied(snapshot) then
 			continue
 		end
-		RestoreQueue.cancel("cover:" .. id)
+		MapBuilder.getRestoreQueue():cancel("cover:" .. id)
 
 		for _, item in ipairs(covers:GetChildren()) do
 			if item:GetAttribute("CoverId") == id then
@@ -715,19 +746,16 @@ function MapBuilder.resetCovers()
 			end
 		end
 
-		local clone = snapshot:Clone()
-		CollectionService:AddTag(clone, "Cover")
-		clone.Parent = covers
+		placeCover(snapshot, covers)
 		restored += 1
 	end
 	return restored
 end
 
 
--- La llama CoverDestructionService en el primer golpe (restart = false)
--- y al empezar a destruirse (restart = true), para que el objeto se mueva
--- al final de la cola con el tiempo completo.
-function MapBuilder.scheduleCoverRestore(root, restart)
+-- La llama CoverDestructionService cuando la cobertura queda destruida del
+-- todo: en ese momento empieza a contar su tiempo.
+function MapBuilder.scheduleCoverRestore(root)
 	if not root or not root:IsA("Model") then
 		return
 	end
@@ -746,20 +774,15 @@ function MapBuilder.scheduleCoverRestore(root, restart)
 		return
 	end
 
-	RestoreQueue.schedule(
-		"cover:" .. id,
-		function()
-			return MapBuilder.restoreCover(id)
-		end,
-		restore.CoverDelay or 120,
-		restart == true
-	)
+	MapBuilder.getRestoreQueue():schedule("cover:" .. id, restore.Delay, function()
+		return MapBuilder.restoreCover(id)
+	end)
 end
 
 
 local function resetCoverRestore()
 	for id in pairs(coverSnapshots) do
-		RestoreQueue.cancel("cover:" .. id)
+		MapBuilder.getRestoreQueue():cancel("cover:" .. id)
 	end
 	coverSnapshots = {}
 	coverCounter = 0

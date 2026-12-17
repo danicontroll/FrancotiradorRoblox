@@ -393,9 +393,6 @@ local function startCollapse(root, kind, settings, hitPosition, hitNormal, shotD
 		return
 	end
 	root:SetAttribute("Collapsing", true)
-	-- Al empezar a caer ya cuenta como destruida: sus 2 minutos empiezan
-	-- ahora, no en el primer disparo.
-	MapBuilder.scheduleCoverRestore(root, true)
 
 	local maxHealth = root:GetAttribute("IntegrityMax") or maxHealthOf(collectCells(root), settings)
 	local collapse = destruction.Collapse or {}
@@ -454,6 +451,7 @@ local function startCollapse(root, kind, settings, hitPosition, hitNormal, shotD
 
 		if root.Parent then
 			root:SetAttribute("Collapsing", false)
+			MapBuilder.scheduleCoverRestore(root)
 			root:Destroy()
 		end
 		emitImpact(kind, lastAnchor, hitNormal, shotDirection, "gone", {}, 0, true)
@@ -470,7 +468,7 @@ local function applyCellHit(root, kind, hitInstance, hitPosition, hitNormal, sho
 	if #cells == 0 then
 		-- Modelo ya vacio: no queda nada que destruir.
 		if root:IsA("Model") then
-			MapBuilder.scheduleCoverRestore(root, true)
+			MapBuilder.scheduleCoverRestore(root)
 			root:Destroy()
 			return true
 		end
@@ -535,7 +533,7 @@ local function applyCellHit(root, kind, hitInstance, hitPosition, hitNormal, sho
 	if ratio <= collapseAt and #remainingCells > 0 then
 		startCollapse(root, kind, settings, hitPosition, hitNormal, shotDirection)
 	elseif #remainingCells == 0 then
-		MapBuilder.scheduleCoverRestore(root, true)
+		MapBuilder.scheduleCoverRestore(root)
 		if root.Parent then
 			root:Destroy()
 		end
@@ -593,9 +591,6 @@ local function blastCover(root, kind, center, radius, damage, falloff)
 	if not root.Parent or root:GetAttribute("Collapsing") then
 		return false
 	end
-
-	-- Primer golpe de esta cobertura: programa su restauracion.
-	MapBuilder.scheduleCoverRestore(root)
 
 	local cells = collectCells(root)
 	if #cells == 0 then
@@ -663,7 +658,7 @@ local function blastCover(root, kind, center, radius, damage, falloff)
 	if ratio <= collapseAt and #remainingCells > 0 then
 		startCollapse(root, kind, settings, center, up, up)
 	elseif #remainingCells == 0 then
-		MapBuilder.scheduleCoverRestore(root, true)
+		MapBuilder.scheduleCoverRestore(root)
 		if root.Parent then
 			root:Destroy()
 		end
@@ -693,10 +688,6 @@ function CoverDestruction.ApplyHit(instance, hitPosition, hitNormal, shotDirecti
 	if not root or not kind then
 		return false
 	end
-
-	-- Programa la restauracion desde el primer impacto, aunque luego la
-	-- cobertura se destruya del todo.
-	MapBuilder.scheduleCoverRestore(root)
 
 	if root:GetAttribute("Collapsing") then
 		-- La cobertura ya se esta cayendo: el disparo no reabre el colapso,
