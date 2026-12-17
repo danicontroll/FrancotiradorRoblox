@@ -11,7 +11,7 @@
 
 local Config = {}
 
-Config.Version = "0.32.0"
+Config.Version = "0.33.0"
 
 
 ----------------------------------------------------------------------
@@ -56,9 +56,10 @@ Config.Destruction = {
 			-- el interior de la caja.
 			Divisions = Vector3.new(2, 2, 2),
 			CellHealth = 100,
-			Color = Color3.fromRGB(142, 100, 62),
+			Color = Color3.fromRGB(128, 94, 66),
+			ColorSpread = 0.16, -- diferencia de tono entre celdas (desgaste)
 			Material = Enum.Material.WoodPlanks,
-			DamageTint = Color3.fromRGB(100, 72, 46),
+			DamageTint = Color3.fromRGB(70, 50, 36),
 			DustColor = Color3.fromRGB(190, 160, 120),
 			GrainsPerHit = 10,
 			DustPerHit = 5,
@@ -68,22 +69,27 @@ Config.Destruction = {
 			-- los laterales siguen en pie hasta recibir fuego.
 			Divisions = Vector3.new(5, 2, 1),
 			CellHealth = 150,
-			Color = Color3.fromRGB(108, 112, 122),
-			Material = Enum.Material.Concrete,
-			DamageTint = Color3.fromRGB(84, 86, 92),
+			Color = Color3.fromRGB(128, 124, 136),
+			ColorSpread = 0.22,
+			Material = Enum.Material.Cobblestone,
+			DamageTint = Color3.fromRGB(70, 67, 76),
 			DustColor = Color3.fromRGB(205, 203, 196),
 			GrainsPerHit = 12,
 			DustPerHit = 6,
 		},
 		Barrel = {
-			-- 1x2x2: cuatro segmentos verticales, como un barril cortado
-			-- en cuartos. Un par de disparos lo deshacen.
-			Divisions = Vector3.new(1, 2, 2),
-			CellHealth = 70,
-			Color = Color3.fromRGB(64, 84, 112),
-			Material = Enum.Material.CorrodedMetal,
-			DamageTint = Color3.fromRGB(56, 52, 48),
-			DustColor = Color3.fromRGB(190, 158, 122),
+			-- 3 secciones redondas apiladas, la del centro mas ancha. El eje
+			-- X es la altura: el barril esta girado. Dos o tres disparos lo
+			-- deshacen.
+			Divisions = Vector3.new(3, 1, 1),
+			Round = true,
+			Bulge = 1.12, -- ancho extra de la seccion del centro
+			CellHealth = 80,
+			Color = Color3.fromRGB(118, 78, 58),
+			ColorSpread = 0.1,
+			Material = Enum.Material.WoodPlanks,
+			DamageTint = Color3.fromRGB(58, 40, 32),
+			DustColor = Color3.fromRGB(176, 142, 108),
 			GrainsPerHit = 9,
 			DustPerHit = 5,
 		},
@@ -549,15 +555,20 @@ Config.Map = {
 	TrackWidth = 60, -- ancho total; 3 carriles visuales de 20
 	FloorThickness = 2,
 	RailHeight = 4,
-	RailColor = Color3.fromRGB(72, 76, 84),
-	RampColor = Color3.fromRGB(96, 100, 110),
-	PlatformColor = Color3.fromRGB(78, 82, 92),
+	FloorMaterial = Enum.Material.Slate,
+	RailMaterial = Enum.Material.Cobblestone,
+	RailColor = Color3.fromRGB(74, 68, 84),
+	RampColor = Color3.fromRGB(92, 86, 102),
+	PlatformColor = Color3.fromRGB(80, 74, 90),
+	MarkerColor = Color3.fromRGB(150, 108, 214), -- linea cada 100 studs
 
 	-- Plataforma de salida: casi todo el ancho, para que 30 personas
 	-- aparezcan repartidas. La primera cobertura esta en z = 24.
 	Spawn = {
 		Size = Vector3.new(50, 1, 14),
 		Z = 10,
+		Color = Color3.fromRGB(38, 104, 82),
+		Transparency = 0.45,
 	},
 
 	-- Carriles donde se colocan las coberturas (x en studs, 0 = centro)
@@ -574,7 +585,7 @@ Config.Map = {
 			MinCovers = 2,
 			MaxCovers = 3,
 			CoverTypes = { "Crate", "LowWall", "Barrel" },
-			Color = Color3.fromRGB(188, 190, 196),
+			Color = Color3.fromRGB(142, 136, 152),
 		},
 		{
 			Name = "TramoMedio",
@@ -584,7 +595,7 @@ Config.Map = {
 			MinCovers = 1,
 			MaxCovers = 2,
 			CoverTypes = { "Crate", "LowWall", "Barrel" },
-			Color = Color3.fromRGB(168, 170, 176),
+			Color = Color3.fromRGB(130, 123, 141),
 		},
 		{
 			Name = "ZonaFinal",
@@ -594,7 +605,7 @@ Config.Map = {
 			MinCovers = 2,
 			MaxCovers = 2,
 			CoverTypes = { "LowWall", "Crate", "Barrel" },
-			Color = Color3.fromRGB(150, 152, 160),
+			Color = Color3.fromRGB(118, 110, 130),
 		},
 	},
 
@@ -659,7 +670,7 @@ Config.Mine = {
 	DomeDimTransparency = 0.55,
 	LightColor = Color3.fromRGB(255, 40, 30),
 	LightRange = 14,
-	LightBrightness = 3,
+	LightBrightness = 2.2,
 	LightShadows = false,
 
 	-- Parpadeo. Lo dibuja cada cliente (ExplosionClient).
@@ -884,6 +895,119 @@ Config.Grab = {
 	HintColor = Color3.fromRGB(120, 220, 255),
 	HintTextColor = Color3.fromRGB(235, 245, 255),
 	TouchDragText = "Camina para llevarla",
+}
+
+
+----------------------------------------------------------------------
+-- ASPECTO: DARK FANTASY
+----------------------------------------------------------------------
+-- La luz ambiente es alta a proposito: oscuros son el cielo y las ruinas;
+-- la pista queda clara para distinguir a un corredor desde la torre.
+Config.Look = {
+	Lighting = {
+		ClockTime = 22, -- noche con luna
+		GeographicLatitude = 25,
+		Brightness = 3,
+		Ambient = Color3.fromRGB(190, 176, 215),
+		OutdoorAmbient = Color3.fromRGB(190, 176, 215),
+		ColorShift_Top = Color3.fromRGB(70, 40, 90),
+		EnvironmentDiffuseScale = 0.35,
+		EnvironmentSpecularScale = 0.2,
+		ExposureCompensation = 0.8,
+		GlobalShadows = true,
+	},
+	Atmosphere = {
+		Density = 0.26, -- mas alto = menos se ve a lo lejos
+		Offset = 0.1,
+		Color = Color3.fromRGB(128, 108, 158),
+		Decay = Color3.fromRGB(62, 44, 84),
+		Glare = 0.2,
+		Haze = 1,
+	},
+	Sky = {
+		StarCount = 4500,
+		MoonAngularSize = 24,
+		SunAngularSize = 8,
+	},
+	ColorCorrection = {
+		Brightness = 0.01,
+		Contrast = 0.12,
+		Saturation = -0.08,
+		TintColor = Color3.fromRGB(238, 230, 255),
+	},
+
+	-- Ruinas alrededor de la pista (Scenery). Puro decorado.
+	Scenery = {
+		Enabled = true,
+		AbyssY = -70,
+		AbyssColor = Color3.fromRGB(16, 13, 22),
+		StoneMaterial = Enum.Material.Cobblestone,
+		StoneColor = Color3.fromRGB(62, 56, 72),
+		TrimColor = Color3.fromRGB(84, 76, 96),
+		WoodColor = Color3.fromRGB(64, 46, 36),
+		IronColor = Color3.fromRGB(54, 48, 52),
+		FarColor = Color3.fromRGB(36, 30, 48),
+		WindowColor = Color3.fromRGB(214, 140, 255),
+		PierSpacing = 60, -- studs entre pilas del puente
+		RuinsStartZ = 150, -- antes de aqui taparian los tableros
+		PillarSpacing = 55,
+		PillarMin = 10, -- altura de los pilares sobre la pista
+		PillarMax = 24,
+		ArchZ = { 205, 340 },
+		ArchHeight = 34, -- por encima de la linea de tiro de la torre
+		FarTowers = 14,
+		TorchSpacing = 48,
+		TorchRange = 26,
+		TorchBrightness = 2.2,
+		FlameColor = Color3.fromRGB(255, 150, 64),
+		FlameEndColor = Color3.fromRGB(190, 40, 90),
+		FlameRate = 9,
+	},
+}
+
+
+-- Detalle de las coberturas (CoverLookClient). Lo dibuja cada cliente.
+Config.CoverLook = {
+	Enabled = true,
+	BeamWidth = 0.55, -- listones de las cajas
+	BeamOut = 0.12, -- cuanto sobresalen
+	BeamColor = Color3.fromRGB(78, 56, 42),
+	IronColor = Color3.fromRGB(72, 64, 66),
+	HoopWidth = 0.28,
+	WallMaterial = Enum.Material.Slate,
+	StoneColor = Color3.fromRGB(96, 91, 106),
+	StoneLightColor = Color3.fromRGB(146, 141, 154),
+	CapColor = Color3.fromRGB(108, 101, 118),
+	MossColor = Color3.fromRGB(98, 122, 84),
+	MossChance = 0.25,
+}
+
+
+----------------------------------------------------------------------
+-- ASPECTO: CINTA VHS
+----------------------------------------------------------------------
+-- Va por debajo de la interfaz. Niveles: 1 completo, 2 suave (solo lineas
+-- y bordes), 3 apagado. Cada jugador lo cambia con el boton VHS o la V.
+Config.Vhs = {
+	Enabled = true,
+	StartLevel = 1,
+	TouchLevel = 2, -- nivel inicial en movil y tableta
+	LineSpacing = 4, -- pixeles entre lineas de barrido
+	MaxLines = 270,
+	LineStrength = 0.13, -- 0 = invisibles, 1 = negras
+	Vignette = 0.4,
+	Fringe = 0.22, -- color corrido en los bordes
+	LeftColor = Color3.fromRGB(255, 40, 80),
+	RightColor = Color3.fromRGB(40, 220, 255),
+	Bloom = 0.35,
+	BandInterval = 14, -- segundos entre pasadas de la banda
+	BandTime = 3.5, -- lo que tarda en bajar
+	BandStrength = 0.07,
+	NoiseCount = 14,
+	NoiseRate = 10, -- cambios por segundo
+	NoiseChance = 0.3, -- parte del ruido visible a la vez
+	NoiseStrength = 0.45,
+	CleanBelowFov = 60, -- con mas zoom que este no hay ruido ni banda
 }
 
 

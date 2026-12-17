@@ -21,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
 
 local RestoreQueue = require(script.Parent:WaitForChild("RestoreQueue"))
+local Scenery = require(script.Parent:WaitForChild("Scenery"))
 
 local MAP_NAME = "FrancotiradorMapa"
 
@@ -97,7 +98,7 @@ local function buildTrack(root, config)
 			"Pista_" .. section.Name,
 			Vector3.new(map.TrackWidth, thickness, length),
 			CFrame.new(0, -thickness / 2, section.ZStart + length / 2),
-			Enum.Material.Concrete,
+			map.FloorMaterial,
 			section.Color
 		)
 		floor:SetAttribute("Tramo", section.Name)
@@ -112,7 +113,7 @@ local function buildTrack(root, config)
 			"Barandilla_" .. (side < 0 and "Izquierda" or "Derecha"),
 			Vector3.new(1, map.RailHeight, map.TrackLength),
 			CFrame.new(side * (map.TrackWidth / 2), map.RailHeight / 2, map.TrackLength / 2),
-			Enum.Material.Metal,
+			map.RailMaterial,
 			map.RailColor
 		)
 		CollectionService:AddTag(rail, "TrackRail")
@@ -124,11 +125,11 @@ local function buildTrack(root, config)
 		local marker = box(
 			markers,
 			"Marca_" .. distance,
-			Vector3.new(map.TrackWidth, 0.2, 1.5),
-			CFrame.new(0, 0.1, distance),
-			Enum.Material.SmoothPlastic,
-			Color3.fromRGB(40, 40, 45),
-			{ CanCollide = false, CanQuery = false, CanTouch = false }
+			Vector3.new(map.TrackWidth, 0.1, 0.8),
+			CFrame.new(0, 0.05, distance),
+			Enum.Material.Neon,
+			map.MarkerColor,
+			{ CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
 		)
 		marker:SetAttribute("Distancia", distance)
 	end
@@ -172,6 +173,9 @@ end
 
 
 local function buildCellGrid(model, settings, kind, baseCFrame, baseSize)
+	-- Tono de cada celda: distinto en cada cobertura, igual en cada partida.
+	local place = baseCFrame.Position
+	local shade = Random.new(math.floor(place.X * 97 + place.Z * 13))
 	local divisions = settings.Divisions
 	local divX = math.max(1, math.floor(divisions.X))
 	local divY = math.max(1, math.floor(divisions.Y))
@@ -194,9 +198,19 @@ local function buildCellGrid(model, settings, kind, baseCFrame, baseSize)
 					(iz - (divZ + 1) / 2) * cellSize.Z
 				)
 
+				local size = cellSize
+				if settings.Bulge and ix > 1 and ix < divX then
+					size = Vector3.new(cellSize.X, cellSize.Y * settings.Bulge, cellSize.Z * settings.Bulge)
+				end
+				local spread = (settings.ColorSpread or 0) * shade:NextNumber(-1, 1)
+				local color = settings.Color:Lerp(
+					if spread > 0 then Color3.new(1, 1, 1) else Color3.new(0, 0, 0), math.abs(spread)
+				)
+
 				local cell = Instance.new("Part")
 				cell.Name = "Celda"
-				cell.Size = cellSize
+				cell.Shape = if settings.Round then Enum.PartType.Cylinder else Enum.PartType.Block
+				cell.Size = size
 				cell.CFrame = baseCFrame * CFrame.new(offset)
 				cell.Anchored = true
 				cell.CanCollide = true
@@ -204,15 +218,15 @@ local function buildCellGrid(model, settings, kind, baseCFrame, baseSize)
 				cell.CanTouch = false
 				cell.CastShadow = true
 				cell.Material = settings.Material
-				cell.Color = settings.Color
+				cell.Color = color
 				cell.TopSurface = Enum.SurfaceType.Smooth
 				cell.BottomSurface = Enum.SurfaceType.Smooth
 				cell:SetAttribute("CoverCell", true)
 				cell:SetAttribute("CoverType", kind)
 				cell:SetAttribute("CellIndex", index)
 				cell:SetAttribute("CellHealth", settings.CellHealth)
-				cell:SetAttribute("CellBaseColor", settings.Color)
-				cell:SetAttribute("CellBaseSize", cellSize)
+				cell:SetAttribute("CellBaseColor", color)
+				cell:SetAttribute("CellBaseSize", size)
 				cell:SetAttribute("CellStage", 1)
 				cell:SetAttribute("CellRatio", 1)
 				cell.Parent = model
@@ -256,8 +270,7 @@ local function createCover(parent, kind, x, z, rotationY, config)
 		)
 		return { model }
 	elseif kind == "Barrel" then
-		-- Grupo de dos barriles. Cada barril se aproxima con una rejilla
-		-- de celdas para que los disparos abran huecos reales.
+		-- Grupo de dos barriles, cada uno con sus secciones apiladas.
 		local models = {}
 		for _, offsetX in ipairs({ -2.1, 2.1 }) do
 			local model, settings = newCoverModel(parent, "Barril", kind, config)
@@ -353,7 +366,7 @@ local function buildSniperPost(root, config)
 		"Rampa",
 		Vector3.new(sniper.RampWidth, slabThickness, slabLength),
 		CFrame.new(slabCenter) * CFrame.Angles(-angle, 0, 0),
-		Enum.Material.Metal,
+		Enum.Material.Slate,
 		map.RampColor
 	)
 	CollectionService:AddTag(ramp, "SniperRamp")
@@ -366,7 +379,7 @@ local function buildSniperPost(root, config)
 			"Barandilla_Rampa_" .. (side < 0 and "Izquierda" or "Derecha"),
 			Vector3.new(0.6, 3, slabLength),
 			CFrame.new(railCenter) * CFrame.Angles(-angle, 0, 0),
-			Enum.Material.Metal,
+			Enum.Material.Cobblestone,
 			map.RailColor
 		)
 	end
@@ -377,7 +390,7 @@ local function buildSniperPost(root, config)
 		"Plataforma",
 		Vector3.new(sniper.PlatformSize, sniper.PlatformThickness, sniper.PlatformSize),
 		CFrame.new(0, topY - sniper.PlatformThickness / 2, platformCenterZ),
-		Enum.Material.Metal,
+		Enum.Material.Slate,
 		map.PlatformColor
 	)
 	CollectionService:AddTag(platform, "SniperPlatform")
@@ -405,7 +418,7 @@ local function buildSniperPost(root, config)
 		"Peto_Trasero",
 		Vector3.new(sniper.PlatformSize, parapetHeight, 1),
 		CFrame.new(0, topY + parapetHeight / 2, platformCenterZ + sniper.PlatformSize / 2 - 0.5),
-		Enum.Material.Concrete,
+		Enum.Material.Cobblestone,
 		map.PlatformColor
 	)
 
@@ -502,8 +515,8 @@ local function buildSpawn(root, config)
 	spawnLocation.Duration = 0 -- sin ForceField: la proteccion la controla el codigo del juego
 	spawnLocation.AllowTeamChangeOnTouch = false
 	spawnLocation.Material = Enum.Material.Neon
-	spawnLocation.Color = Color3.fromRGB(90, 200, 120)
-	spawnLocation.Transparency = 0.35
+	spawnLocation.Color = config.Map.Spawn.Color
+	spawnLocation.Transparency = config.Map.Spawn.Transparency
 	spawnLocation.Parent = folder
 	CollectionService:AddTag(spawnLocation, "RunnerSpawn")
 end
@@ -933,6 +946,7 @@ function MapBuilder.build(force)
 	local platformZ, platformY = buildSniperPost(root, config)
 	buildSpawn(root, config)
 	buildBoards(root, config)
+	Scenery.build(root, config)
 
 	local total = #root:GetDescendants()
 	print(string.format(

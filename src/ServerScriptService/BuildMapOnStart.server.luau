@@ -14,7 +14,11 @@
 	manuales), cambia build(false) por build(true).
 ]]
 
-local MapBuilder = require(script.Parent.MapBuilder)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local MapBuilder = require(script.Parent.MapBuilder)
+local Scenery = require(script.Parent.Scenery)
+
+Scenery.applyLighting(require(ReplicatedStorage:WaitForChild("Config")))
 MapBuilder.build(false)
 MapBuilder.tagExisting()

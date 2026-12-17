@@ -16,6 +16,9 @@
       "RestoreQueue": {
         "$path": "src/ServerScriptService/RestoreQueue.luau"
       },
+      "Scenery": {
+        "$path": "src/ServerScriptService/Scenery.luau"
+      },
       "BuildMapOnStart": {
         "$path": "src/ServerScriptService/BuildMapOnStart.server.luau"
       },
@@ -72,12 +75,18 @@
         "ExplosionClient": {
           "$path": "src/StarterPlayer/StarterPlayerScripts/ExplosionClient.client.luau"
         },
-          "TouchControls": {
-            "$path": "src/StarterPlayer/StarterPlayerScripts/TouchControls.luau"
-          },
-          "InstructionsClient": {
-            "$path": "src/StarterPlayer/StarterPlayerScripts/InstructionsClient.client.luau"
-          }
+        "TouchControls": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/TouchControls.luau"
+        },
+        "InstructionsClient": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/InstructionsClient.client.luau"
+        },
+        "CoverLookClient": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/CoverLookClient.client.luau"
+        },
+        "VhsClient": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/VhsClient.client.luau"
+        }
       }
     },
     "Workspace": {

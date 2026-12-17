@@ -45,6 +45,10 @@ $explosionClientSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\Explosion
 
 $touchSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\TouchControls.luau"
 
+$scenerySrc = Read-Src "src\ServerScriptService\Scenery.luau"
+$coverLookSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\CoverLookClient.client.luau"
+$vhsSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\VhsClient.client.luau"
+
 $instructionsSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\InstructionsClient.client.luau"
 
 $script:nextReferent = 0
@@ -63,9 +67,9 @@ $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine('  <Item class="Lighting" referent="RBX_LIGHTING">')
 [void]$sb.AppendLine('    <Properties>')
 [void]$sb.AppendLine('      <string name="Name">Lighting</string>')
-[void]$sb.AppendLine('      <Color3 name="Ambient"><R>0.5</R><G>0.5</G><B>0.5</B></Color3>')
-[void]$sb.AppendLine('      <float name="Brightness">2</float>')
-[void]$sb.AppendLine('      <float name="ClockTime">14</float>')
+# El resto de la luz la pone Scenery con Config.Look. Technology no se puede
+# cambiar desde un script: 3 = ShadowMap (sombras nitidas, apto para movil).
+[void]$sb.AppendLine('      <token name="Technology">3</token>')
 [void]$sb.AppendLine('      <bool name="GlobalShadows">true</bool>')
 [void]$sb.AppendLine('    </Properties>')
 [void]$sb.AppendLine('  </Item>')
@@ -83,6 +87,7 @@ $ref = New-Ref
 foreach ($pair in @(
     @("ModuleScript", "MapBuilder", $mapSrc),
     @("ModuleScript", "RestoreQueue", $restoreSrc),
+    @("ModuleScript", "Scenery", $scenerySrc),
     @("Script", "BuildMapOnStart", $buildSrc),
     @("ModuleScript", "CoverDestructionService", $destructSrc),
     @("ModuleScript", "RoleService", $roleSrc),
@@ -113,7 +118,9 @@ foreach ($pair in @(
     @("LocalScript", "ScoreboardClient", $boardClientSrc),
     @("LocalScript", "ExplosionClient", $explosionClientSrc),
     @("ModuleScript", "TouchControls", $touchSrc),
-    @("LocalScript", "InstructionsClient", $instructionsSrc)
+    @("LocalScript", "InstructionsClient", $instructionsSrc),
+    @("LocalScript", "CoverLookClient", $coverLookSrc),
+    @("LocalScript", "VhsClient", $vhsSrc)
 )) {
   $ref = New-Ref
   [void]$sb.AppendLine("      <Item class=""$($pair[0])"" referent=""$ref""><Properties><string name=""Name"">$(Esc $pair[1])</string><bool name=""Disabled"">false</bool><ProtectedString name=""Source"">$(CData $pair[2])</ProtectedString></Properties></Item>")
