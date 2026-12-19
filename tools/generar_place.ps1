@@ -53,6 +53,8 @@ $prisonSrc = Read-Src "src\ServerScriptService\Prison.luau"
 $prisonClientSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\PrisonClient.client.luau"
 . (Join-Path $PSScriptRoot "carteles.ps1")
 
+$styleSrc = Read-Src "src\ReplicatedStorage\Style.luau"
+$soundClientSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\SoundClient.client.luau"
 $instructionsSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\InstructionsClient.client.luau"
 
 $script:nextReferent = 0
@@ -83,6 +85,7 @@ $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine('    <Properties><string name="Name">ReplicatedStorage</string></Properties>')
 $ref = New-Ref
 [void]$sb.AppendLine("    <Item class=""ModuleScript"" referent=""$ref""><Properties><string name=""Name"">Config</string><ProtectedString name=""Source"">$(CData $configSrc)</ProtectedString></Properties></Item>")
+[void]$sb.AppendLine("    <Item class=""ModuleScript"" referent=""STYLE""><Properties><string name=""Name"">Style</string><ProtectedString name=""Source"">$(CData $styleSrc)</ProtectedString></Properties></Item>")
 [void]$sb.AppendLine((Get-CartelXml (Join-Path $root "assets\carteles") $configSrc))
 [void]$sb.AppendLine('  </Item>')
 
@@ -127,7 +130,8 @@ foreach ($pair in @(
     @("LocalScript", "InstructionsClient", $instructionsSrc),
     @("LocalScript", "CoverLookClient", $coverLookSrc),
     @("LocalScript", "VhsClient", $vhsSrc),
-    @("LocalScript", "PrisonClient", $prisonClientSrc)
+    @("LocalScript", "PrisonClient", $prisonClientSrc),
+    @("LocalScript", "SoundClient", $soundClientSrc)
 )) {
   $ref = New-Ref
   [void]$sb.AppendLine("      <Item class=""$($pair[0])"" referent=""$ref""><Properties><string name=""Name"">$(Esc $pair[1])</string><bool name=""Disabled"">false</bool><ProtectedString name=""Source"">$(CData $pair[2])</ProtectedString></Properties></Item>")

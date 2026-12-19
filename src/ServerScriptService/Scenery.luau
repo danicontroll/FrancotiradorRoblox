@@ -7,6 +7,7 @@
 	se coloca entre la torre y la pista. Los valores viven en Config.Look.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 
 local Prison = require(script.Parent:WaitForChild("Prison"))
@@ -72,6 +73,8 @@ local function buildTorch(folder, look, position)
 		Enum.Material.Wood, look.WoodColor)
 	local bowl = block(folder, "Brasero", Vector3.new(1.4, 0.6, 1.4),
 		CFrame.new(position + Vector3.new(0, 5.2, 0)), Enum.Material.CorrodedMetal, look.IronColor)
+
+	CollectionService:AddTag(bowl, "Antorcha") -- SoundClient le pone el fuego
 
 	local fire = Instance.new("ParticleEmitter")
 	fire.Name = "Llama"

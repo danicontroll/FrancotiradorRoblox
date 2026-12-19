@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local Style = require(ReplicatedStorage:WaitForChild("Style"))
 local settings = Config.Instructions
 if not settings.Enabled then
 	return
@@ -25,9 +26,9 @@ local TouchControls = require(script.Parent:WaitForChild("TouchControls"))
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
-local GOLD = Color3.fromRGB(255, 214, 110)
+
 local WHITE = Color3.fromRGB(240, 240, 240)
-local GREY = Color3.fromRGB(190, 196, 205)
+local GREY = Color3.fromRGB(70, 70, 66) -- sobre papel
 local BLUE = Color3.fromRGB(120, 200, 255)
 local RED = Color3.fromRGB(255, 120, 105)
 
@@ -57,7 +58,7 @@ local function newLabel(parent, text, textSize, color, font, position, size)
 	label.Text = text
 	label.TextSize = textSize
 	label.TextColor3 = color
-	label.Font = font
+	label.FontFace = font
 	label.TextWrapped = true
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.TextYAlignment = Enum.TextYAlignment.Top
@@ -72,31 +73,31 @@ panel.Name = "Panel"
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
 panel.Position = UDim2.fromScale(0.5, 0.5)
 panel.Size = UDim2.fromOffset(PANEL_SIZE.X, PANEL_SIZE.Y)
-panel.BackgroundColor3 = Color3.fromRGB(12, 15, 20)
-panel.BackgroundTransparency = 0.08
+panel.BackgroundColor3 = Style.PAPER
+panel.BackgroundTransparency = 0.02
 panel.Active = true -- un clic en el panel no dispara
 panel.Visible = false
 panel.Parent = gui
 addCorner(panel, 14)
 
 local stroke = Instance.new("UIStroke")
-stroke.Color = GOLD
-stroke.Transparency = 0.5
+stroke.Color = Style.INK
+stroke.Thickness = 4
 stroke.Parent = panel
 
 local panelScale = Instance.new("UIScale")
 panelScale.Parent = panel
 
 local title = newLabel(
-	panel, "CÓMO SE JUEGA", 24, GOLD, Enum.Font.GothamBold,
+	panel, "CÓMO SE JUEGA", 30, Style.INK, Style.TITLE,
 	UDim2.fromOffset(20, 12), UDim2.new(1, -40, 0, 28)
 )
 title.TextXAlignment = Enum.TextXAlignment.Center
 
 local goal = newLabel(
 	panel, "Llega a la torre y quédate con el puesto de francotirador.",
-	16, WHITE, Enum.Font.GothamMedium,
-	UDim2.fromOffset(20, 42), UDim2.new(1, -40, 0, 20)
+	16, Style.INK, Style.BODY,
+	UDim2.fromOffset(20, 44), UDim2.new(1, -40, 0, 20)
 )
 goal.TextXAlignment = Enum.TextXAlignment.Center
 
@@ -105,22 +106,22 @@ local function newCard(x, heading, color, lines)
 	card.Name = heading
 	card.Position = UDim2.fromOffset(x, 72)
 	card.Size = UDim2.fromOffset(304, 192)
-	card.BackgroundColor3 = Color3.fromRGB(28, 33, 42)
+	card.BackgroundColor3 = Style.INK
 	card.BorderSizePixel = 0
 	card.Parent = panel
 	addCorner(card, 10)
 
 	newLabel(
-		card, heading, 16, color, Enum.Font.GothamBold,
+		card, heading, 16, color, Style.TITLE,
 		UDim2.fromOffset(12, 9), UDim2.new(1, -24, 0, 18)
 	)
 	newLabel(
-		card, "•  " .. table.concat(lines, "\n•  "), 15, WHITE, Enum.Font.GothamMedium,
+		card, "•  " .. table.concat(lines, "\n•  "), 14, WHITE, Style.BODY,
 		UDim2.fromOffset(12, 32), UDim2.new(1, -24, 0, 112)
 	)
 	-- Controles: cambian segun se juegue con teclado o con el dedo.
 	return newLabel(
-		card, "", 14, color, Enum.Font.GothamBold,
+		card, "", 13, color, Style.TITLE,
 		UDim2.fromOffset(12, 148), UDim2.new(1, -24, 0, 40)
 	)
 end
@@ -145,13 +146,13 @@ local pointsText = newLabel(
 		"Puntos: +%d por cada tramo  ·  +%d por quitar el puesto  ·  de +%d en adelante por eliminar",
 		score.StepPoints, score.ReliefPoints, score.KillPoints
 	),
-	13, GREY, Enum.Font.Gotham,
+	13, GREY, Style.BODY,
 	UDim2.fromOffset(18, 272), UDim2.new(1, -36, 0, 18)
 )
 pointsText.TextXAlignment = Enum.TextXAlignment.Center
 
 local vhsText = newLabel(
-	panel, "", 13, GREY, Enum.Font.Gotham,
+	panel, "", 13, GREY, Style.BODY,
 	UDim2.fromOffset(18, 291), UDim2.new(1, -36, 0, 18)
 )
 vhsText.TextXAlignment = Enum.TextXAlignment.Center
@@ -162,13 +163,12 @@ playButton.Name = "Jugar"
 playButton.AnchorPoint = Vector2.new(0.5, 1)
 playButton.Position = UDim2.new(0.5, 0, 1, -12)
 playButton.Size = UDim2.fromOffset(240, 44)
-playButton.BackgroundColor3 = Color3.fromRGB(46, 160, 90)
+
 playButton.Text = "¡A JUGAR!"
 playButton.TextSize = 20
-playButton.TextColor3 = Color3.new(1, 1, 1)
-playButton.Font = Enum.Font.GothamBold
 playButton.Parent = panel
-addCorner(playButton, 10)
+Style.pill(playButton)
+Style.burst(playButton)
 
 -- Justo encima del panel de puntos (ScoreClient).
 local helpButton = Instance.new("TextButton")
@@ -176,14 +176,11 @@ helpButton.Name = "Ayuda"
 helpButton.AnchorPoint = Vector2.new(0, 1)
 helpButton.Position = UDim2.new(0, 16, 0.5, -36)
 helpButton.Size = UDim2.fromOffset(40, 40)
-helpButton.BackgroundColor3 = Color3.fromRGB(10, 12, 16)
-helpButton.BackgroundTransparency = 0.3
+
 helpButton.Text = "?"
 helpButton.TextSize = 22
-helpButton.TextColor3 = GOLD
-helpButton.Font = Enum.Font.GothamBold
 helpButton.Parent = gui
-addCorner(helpButton, 20)
+Style.pill(helpButton)
 
 
 local function refreshControls()

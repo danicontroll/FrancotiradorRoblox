@@ -20,6 +20,7 @@ local CollectionService = game:GetService("CollectionService")
 local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
 
+local Style = require(game:GetService("ReplicatedStorage"):WaitForChild("Style"))
 local RestoreQueue = require(script.Parent:WaitForChild("RestoreQueue"))
 local Scenery = require(script.Parent:WaitForChild("Scenery"))
 
@@ -113,6 +114,26 @@ local function buildTrack(root, config)
 			"Barandilla_" .. (side < 0 and "Izquierda" or "Derecha"),
 			Vector3.new(1, map.RailHeight, map.TrackLength),
 			CFrame.new(side * (map.TrackWidth / 2), map.RailHeight / 2, map.TrackLength / 2),
+			map.RailMaterial,
+			map.RailColor
+		)
+		CollectionService:AddTag(rail, "TrackRail")
+	end
+
+	-- Cierre de los dos extremos: detras de la salida y a los lados de la
+	-- rampa de la torre.
+	local rampHalf = map.Sniper.RampWidth / 2
+	local frontWidth = map.TrackWidth / 2 - rampHalf
+	for _, piece in ipairs({
+		{ 0, map.TrackWidth, 0.5 },
+		{ rampHalf + frontWidth / 2, frontWidth, map.TrackLength - 0.5 },
+		{ -rampHalf - frontWidth / 2, frontWidth, map.TrackLength - 0.5 },
+	}) do
+		local rail = box(
+			rails,
+			"Barandilla_Extremo",
+			Vector3.new(piece[2], map.RailHeight, 1),
+			CFrame.new(piece[1], map.RailHeight / 2, piece[3]),
 			map.RailMaterial,
 			map.RailColor
 		)
@@ -523,14 +544,95 @@ local function buildSniperPost(root, config)
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
 	label.Text = "PUESTO DEL FRANCOTIRADOR"
-	label.TextColor3 = Color3.fromRGB(255, 225, 120)
+	label.TextColor3 = Style.GREEN
 	label.TextStrokeColor3 = Color3.new(0, 0, 0)
 	label.TextStrokeTransparency = 0.4
 	label.TextScaled = true
-	label.Font = Enum.Font.GothamBold
+	label.FontFace = Style.TITLE
 	label.Parent = board
 
 	return platformCenterZ, topY
+end
+
+
+----------------------------------------------------------------------
+-- Limites del mapa
+----------------------------------------------------------------------
+-- Antes se podia saltar a la barandilla y recorrer la pista por encima,
+-- sin pasar por las coberturas. Estos muros invisibles cierran pista,
+-- rampa y torre a ras de la cara interior de las barandillas. Su grupo de
+-- colision (PlayerCollisions) solo choca con los personajes, asi que los
+-- rayos de las balas, el laser y las explosiones no los ven.
+local function buildLimits(root, config)
+	local map = config.Map
+	local sniper = map.Sniper
+	local folder = newFolder(root, "Limites")
+	local thickness = 4
+	local bottom = -2
+	local height = map.LimitHeight - bottom
+
+	-- Muro entre dos esquinas de su cara interior; crece hacia (outX, outZ).
+	local function wall(x1, z1, x2, z2, outX, outZ)
+		local size = Vector3.new(math.abs(x2 - x1), height, math.abs(z2 - z1))
+			+ Vector3.new(math.abs(outX), 0, math.abs(outZ)) * thickness
+		local part = box(
+			folder,
+			"Limite",
+			size,
+			CFrame.new((x1 + x2) / 2 + outX * thickness / 2, bottom + height / 2, (z1 + z2) / 2 + outZ * thickness / 2),
+			Enum.Material.SmoothPlastic,
+			map.RailColor
+		)
+		part.Transparency = 1
+		part.CastShadow = false
+		part.CanTouch = false
+		part.CollisionGroup = map.LimitGroup
+	end
+
+	local track = map.TrackWidth / 2 - 0.5
+	local ramp = sniper.RampWidth / 2 - 0.3
+	local platform = sniper.PlatformSize / 2
+	local trackEnd = map.TrackLength
+	local rampEnd = trackEnd + sniper.RampLength
+	local back = rampEnd + sniper.PlatformSize
+	wall(-track, 1, track, 1, 0, -1)
+	wall(-platform, back, platform, back, 0, 1)
+	for _, side in ipairs({ -1, 1 }) do
+		wall(side * track, -3, side * track, trackEnd, side, 0)
+		wall(side * ramp, trackEnd - 1, side * (track + thickness), trackEnd - 1, 0, 1)
+		wall(side * ramp, trackEnd, side * ramp, rampEnd, side, 0)
+		wall(side * platform, rampEnd, side * platform, back, side, 0)
+		wall(side * ramp, rampEnd, side * (platform + thickness), rampEnd, 0, -1)
+	end
+
+	-- Rejas laterales, solo donde no pisan una cobertura.
+	local gates = map.SideGates
+	local covers = OverlapParams.new()
+	covers.FilterType = Enum.RaycastFilterType.Include
+	covers.FilterDescendantsInstances = { root.Coberturas }
+	local ghost = { CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+	for _, side in ipairs({ -1, 1 }) do
+		local x = side * (track - gates.Length / 2)
+		local z = gates.StartZ
+		while z < trackEnd - 10 do
+			local space = Vector3.new(gates.Length + 3, 8, 8)
+			if #workspace:GetPartBoundsInBox(CFrame.new(x, 4.5, z), space, covers) > 0 then
+				z += gates.Step
+				continue
+			end
+			wall(side * track, z - 0.25, side * (track - gates.Length), z - 0.25, 0, 0.5 / thickness)
+			for _, y in ipairs({ 0.6, gates.Height - 0.4 }) do
+				box(folder, "Reja", Vector3.new(gates.Length, 0.5, 0.5), CFrame.new(x, y, z),
+					Enum.Material.CorrodedMetal, gates.Color, ghost)
+			end
+			for index = 0, 5 do
+				local barX = side * (track - gates.Length * index / 5)
+				box(folder, "Barrote", Vector3.new(0.4, gates.Height, 0.4), CFrame.new(barX, gates.Height / 2, z),
+					Enum.Material.CorrodedMetal, gates.Color, ghost)
+			end
+			z += gates.Gap
+		end
+	end
 end
 
 
@@ -982,6 +1084,7 @@ function MapBuilder.build(force)
 	buildTrack(root, config)
 	buildCovers(root, config)
 	local platformZ, platformY = buildSniperPost(root, config)
+	buildLimits(root, config)
 	buildSpawn(root, config)
 	buildBoards(root, config)
 	Scenery.build(root, config)

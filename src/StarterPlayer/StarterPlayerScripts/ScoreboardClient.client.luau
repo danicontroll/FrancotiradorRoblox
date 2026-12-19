@@ -18,6 +18,7 @@ local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local Style = require(ReplicatedStorage:WaitForChild("Style"))
 local boards = Config.Map.Boards
 local rowCount = Config.Score.Save.BoardRows
 
@@ -25,10 +26,10 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local remotes = ReplicatedStorage:WaitForChild("SniperRemotes")
 
-local GOLD = Color3.fromRGB(255, 214, 110)
+local GREEN = Style.GREEN
 local WHITE = Color3.fromRGB(240, 240, 240)
 local GREY = Color3.fromRGB(170, 176, 186)
-local OWN_COLOR = Color3.fromRGB(64, 120, 200)
+local OWN_COLOR = Style.DARK_GREEN
 
 local PADDING = 24
 local TITLE_HEIGHT = 84
@@ -55,7 +56,7 @@ local function newLabel(parent, name, size, position, textSize, color, align)
 	label.Text = ""
 	label.TextSize = textSize
 	label.TextColor3 = color
-	label.Font = Enum.Font.GothamBold
+	label.FontFace = Style.TITLE
 	label.TextXAlignment = align
 	label.TextTruncate = Enum.TextTruncate.AtEnd
 	label.Parent = parent
@@ -80,7 +81,7 @@ local function createBoard(kind, titleText)
 	local background = Instance.new("Frame")
 	background.Name = "Fondo"
 	background.Size = UDim2.fromScale(1, 1)
-	background.BackgroundColor3 = Color3.fromRGB(14, 17, 23)
+	background.BackgroundColor3 = Style.INK
 	background.BorderSizePixel = 0
 	background.Parent = gui
 
@@ -88,7 +89,7 @@ local function createBoard(kind, titleText)
 	local title = newLabel(
 		background, "Titulo",
 		UDim2.fromOffset(innerWidth, TITLE_HEIGHT), UDim2.fromOffset(PADDING, 8),
-		66, GOLD, center
+		60, GREEN, center
 	)
 	title.Text = titleText
 
@@ -115,7 +116,7 @@ local function createBoard(kind, titleText)
 
 		local color = WHITE
 		if index == 1 then
-			color = GOLD
+			color = GREEN
 		end
 		table.insert(rows, {
 			frame = row,

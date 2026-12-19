@@ -38,6 +38,8 @@ $expected = @(
   @{ Name = "MapBuilder";              Class = "ModuleScript"; Path = "src\ServerScriptService\MapBuilder.luau" },
   @{ Name = "RestoreQueue";            Class = "ModuleScript"; Path = "src\ServerScriptService\RestoreQueue.luau" },
   @{ Name = "Scenery";                 Class = "ModuleScript"; Path = "src\ServerScriptService\Scenery.luau" },
+  @{ Name = "Style";                   Class = "ModuleScript"; Path = "src\ReplicatedStorage\Style.luau" },
+  @{ Name = "SoundClient";             Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\SoundClient.client.luau" },
   @{ Name = "Prison";                  Class = "ModuleScript"; Path = "src\ServerScriptService\Prison.luau" },
   @{ Name = "PrisonClient";            Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\PrisonClient.client.luau" },
   @{ Name = "CoverLookClient";         Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\CoverLookClient.client.luau" },

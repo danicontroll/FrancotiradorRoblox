@@ -25,6 +25,13 @@ PhysicsService:RegisterCollisionGroup(DEBRIS_GROUP)
 PhysicsService:CollisionGroupSetCollidable(GROUP, GROUP, Config.Runner.CollideWithPlayers)
 PhysicsService:CollisionGroupSetCollidable(GROUP, DEBRIS_GROUP, false)
 
+-- Muros invisibles del mapa (MapBuilder): solo paran a los personajes.
+local LIMIT_GROUP = Config.Map.LimitGroup
+PhysicsService:RegisterCollisionGroup(LIMIT_GROUP)
+PhysicsService:CollisionGroupSetCollidable(LIMIT_GROUP, "Default", false)
+PhysicsService:CollisionGroupSetCollidable(LIMIT_GROUP, DEBRIS_GROUP, false)
+PhysicsService:CollisionGroupSetCollidable(LIMIT_GROUP, GROUP, true)
+
 local function setGroup(instance)
 	if instance:IsA("BasePart") then
 		instance.CollisionGroup = GROUP

@@ -20,6 +20,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local Style = require(ReplicatedStorage:WaitForChild("Style"))
 local vhs = Config.Vhs
 if not vhs.Enabled then
 	return
@@ -135,16 +136,10 @@ local button = Instance.new("TextButton")
 button.Name = "Vhs"
 button.AnchorPoint = Vector2.new(0, 1)
 button.Position = UDim2.new(0, 64, 0.5, -36)
-button.Size = UDim2.fromOffset(112, 40)
-button.BackgroundColor3 = Color3.fromRGB(10, 12, 16)
-button.BackgroundTransparency = 0.3
-button.TextColor3 = Color3.fromRGB(205, 196, 225)
-button.TextSize = 13
-button.Font = Enum.Font.GothamBold
+button.Size = UDim2.fromOffset(124, 36)
+button.TextSize = 12
 button.Parent = controls
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 20)
-corner.Parent = button
+Style.pill(button)
 
 local moving = false
 local function refresh()

@@ -26,6 +26,7 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local Style = require(ReplicatedStorage:WaitForChild("Style"))
 local weapon = Config.Weapon
 local combat = Config.Combat
 local mapConfig = Config.Map
@@ -203,7 +204,7 @@ local function newLabel(parent, name, text, size, position, textSize, color, fon
 	label.Text = text
 	label.TextSize = textSize
 	label.TextColor3 = color or Color3.fromRGB(240, 240, 240)
-	label.Font = font or Enum.Font.GothamBold
+	label.FontFace = font or Style.TITLE
 	label.TextXAlignment = align or Enum.TextXAlignment.Left
 	label.TextYAlignment = Enum.TextYAlignment.Center
 	label.TextStrokeColor3 = Color3.new(0, 0, 0)
@@ -218,7 +219,7 @@ local hud = newFrame(
 	"HUD",
 	UDim2.fromOffset(220, 96),
 	UDim2.new(1, -244, 1, -124),
-	Color3.fromRGB(10, 12, 16),
+	Style.INK,
 	0.3
 )
 hud.Visible = false
@@ -228,7 +229,7 @@ hudCorner.CornerRadius = UDim.new(0, 10)
 hudCorner.Parent = hud
 
 local hudStroke = Instance.new("UIStroke")
-hudStroke.Color = Color3.fromRGB(200, 165, 90)
+hudStroke.Color = Style.GREEN
 hudStroke.Thickness = 1
 hudStroke.Transparency = 0.55
 hudStroke.Parent = hud
@@ -240,7 +241,7 @@ newLabel(
 	UDim2.new(0.9, 0, 0.2, 0),
 	UDim2.new(0.05, 0, 0.06, 0),
 	12,
-	Color3.fromRGB(200, 170, 100)
+	Style.GREEN
 )
 
 local ammoLabel = newLabel(
@@ -251,7 +252,7 @@ local ammoLabel = newLabel(
 	UDim2.new(0.05, 0, 0.25, 0),
 	32,
 	Color3.fromRGB(255, 255, 255),
-	Enum.Font.GothamBold
+	Style.TITLE
 )
 
 local statusLabel = newLabel(
@@ -301,7 +302,7 @@ local scopeLabel = newLabel(
 	UDim2.new(0.5, -180, 0, 34),
 	15,
 	Color3.fromRGB(240, 240, 240),
-	Enum.Font.GothamBold,
+	Style.TITLE,
 	Enum.TextXAlignment.Center
 )
 scopeLabel.Visible = false
@@ -316,7 +317,7 @@ local scopeToast = newLabel(
 	UDim2.new(0.5, -180, 0, 62),
 	15,
 	Color3.fromRGB(150, 230, 255),
-	Enum.Font.GothamBold,
+	Style.TITLE,
 	Enum.TextXAlignment.Center
 )
 scopeToast.Visible = false
@@ -344,8 +345,8 @@ local roleLabel = newLabel(
 	UDim2.fromOffset(640, 28),
 	UDim2.new(0.5, -320, 0, 62), -- debajo del nombre de la mira
 	22,
-	Color3.fromRGB(255, 214, 110),
-	Enum.Font.GothamBold,
+	Style.GREEN,
+	Style.TITLE,
 	Enum.TextXAlignment.Center
 )
 roleLabel.Visible = false
@@ -364,7 +365,7 @@ local controlsLabel = newLabel(
 	UDim2.new(0.5, -380, 1, -28),
 	13,
 	Color3.fromRGB(225, 225, 225),
-	Enum.Font.Gotham,
+	Style.BODY,
 	Enum.TextXAlignment.Center
 )
 controlsLabel.Visible = false
@@ -379,7 +380,7 @@ local shotToast = newLabel(
 	UDim2.new(0.5, -230, 0.5, 60),
 	14,
 	Color3.fromRGB(255, 130, 115),
-	Enum.Font.GothamBold,
+	Style.TITLE,
 	Enum.TextXAlignment.Center
 )
 shotToast.Visible = false
@@ -405,7 +406,7 @@ local scopeAmmoLabel = newLabel(
 	UDim2.new(0.5, -100, 0.5, 0),
 	15,
 	RETICLE_COLOR,
-	Enum.Font.GothamBold,
+	Style.TITLE,
 	Enum.TextXAlignment.Center
 )
 scopeAmmoLabel.Visible = false

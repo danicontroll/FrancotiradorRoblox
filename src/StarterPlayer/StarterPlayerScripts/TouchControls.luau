@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local Style = require(ReplicatedStorage:WaitForChild("Style"))
 local mobile = Config.Mobile
 
 local player = Players.LocalPlayer
@@ -94,26 +95,19 @@ function TouchControls.addButton(name, text, size, right, bottom, color, onPress
 	button.AnchorPoint = Vector2.new(1, 1)
 	button.Position = UDim2.new(1, -right, 1, -bottom)
 	button.Size = UDim2.fromOffset(size, size)
-	button.BackgroundColor3 = color
-	button.BackgroundTransparency = 0.35
 	button.AutoButtonColor = true
 	button.Text = text
-	button.TextColor3 = Color3.new(1, 1, 1)
-	button.TextSize = 11
-	button.Font = Enum.Font.GothamBold
-	button.TextStrokeTransparency = 0.6
+	button.TextScaled = true -- "RECARGAR" tiene que caber en el circulo
 	button.Visible = false
+	Style.pill(button, color)
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(1, 0)
-	corner.Parent = button
-
-	local stroke = Instance.new("UIStroke")
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Color = Color3.new(1, 1, 1)
-	stroke.Transparency = 0.5
-	stroke.Thickness = 2
-	stroke.Parent = button
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0.08, 0)
+	padding.PaddingRight = UDim.new(0.08, 0)
+	padding.Parent = button
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = 13
+	limit.Parent = button
 
 	button.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.Touch

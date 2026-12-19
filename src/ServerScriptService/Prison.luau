@@ -13,6 +13,9 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Style = require(ReplicatedStorage:WaitForChild("Style"))
 
 local Prison = {}
 
@@ -241,9 +244,9 @@ local function buildGate(folder, config, edge, z, letter)
 		label.Size = UDim2.fromScale(1, 1)
 		label.BackgroundTransparency = 1
 		label.Text = "SECTOR " .. letter
-		label.TextColor3 = prison.StarColor
-		label.Font = Enum.Font.Bangers
-		label.TextSize = 70
+		label.TextColor3 = Style.GREEN
+		label.FontFace = Style.TITLE
+		label.TextSize = 62
 		label.Parent = gui
 	end
 end
@@ -273,6 +276,21 @@ local function buildTrackDetails(folder, config, edge, length, rng)
 		light.Shadows = false
 		light.Parent = bulb
 		side = -side
+	end
+
+	-- Reja sobre la barandilla: deja claro que por ahi no se pasa.
+	local rail = config.Map.RailHeight
+	for _, fenceSide in ipairs({ -1, 1 }) do
+		local x = fenceSide * edge
+		for z = prison.FenceSpacing / 2, length, prison.FenceSpacing do
+			block(folder, "PosteReja", Vector3.new(0.4, prison.FenceHeight, 0.4),
+				CFrame.new(x, rail + prison.FenceHeight / 2, z), Enum.Material.Metal, prison.SteelColor, flat)
+		end
+		for level = 1, 4 do
+			block(folder, "Reja", Vector3.new(0.16, 0.16, length),
+				CFrame.new(x, rail + prison.FenceHeight * level / 4 - 0.1, length / 2),
+				Enum.Material.Metal, prison.SteelColor, flat)
+		end
 	end
 
 	-- Escombros pequenos junto a la barandilla: no parecen cobertura.

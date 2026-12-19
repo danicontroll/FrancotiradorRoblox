@@ -8,15 +8,17 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local Style = require(ReplicatedStorage:WaitForChild("Style"))
 local score = Config.Score
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
-local GOLD = Color3.fromRGB(255, 214, 110)
+local GREEN = Style.GREEN
 local FADE_TIME = 0.35
 
 
@@ -39,7 +41,7 @@ local function newLabel(parent, name, textSize, color, font)
 	label.Text = ""
 	label.TextSize = textSize
 	label.TextColor3 = color
-	label.Font = font
+	label.FontFace = font
 	label.TextStrokeColor3 = Color3.new(0, 0, 0)
 	label.TextStrokeTransparency = 0.4
 	label.Parent = parent
@@ -53,8 +55,8 @@ panel.Name = "Puntos"
 panel.AnchorPoint = Vector2.new(0, 0.5)
 panel.Position = UDim2.new(0, 16, 0.5, 0)
 panel.Size = UDim2.fromOffset(130, 56)
-panel.BackgroundColor3 = Color3.fromRGB(10, 12, 16)
-panel.BackgroundTransparency = 0.3
+panel.BackgroundColor3 = Style.INK
+panel.BackgroundTransparency = 0.15
 panel.BorderSizePixel = 0
 panel.Parent = screenGui
 
@@ -62,20 +64,20 @@ local corner = Instance.new("UICorner")
 corner.CornerRadius = UDim.new(0, 10)
 corner.Parent = panel
 
-local titleLabel = newLabel(panel, "Titulo", 12, GOLD, Enum.Font.GothamBold)
+local titleLabel = newLabel(panel, "Titulo", 12, GREEN, Style.TITLE)
 titleLabel.Text = "PUNTOS"
 titleLabel.Size = UDim2.new(1, -20, 0, 16)
 titleLabel.Position = UDim2.fromOffset(10, 6)
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 
-local pointsLabel = newLabel(panel, "Valor", 26, Color3.new(1, 1, 1), Enum.Font.GothamBold)
+local pointsLabel = newLabel(panel, "Valor", 26, Color3.new(1, 1, 1), Style.TITLE)
 pointsLabel.Text = "0"
 pointsLabel.Size = UDim2.new(1, -20, 0, 28)
 pointsLabel.Position = UDim2.fromOffset(10, 22)
 pointsLabel.TextXAlignment = Enum.TextXAlignment.Left
 
 -- Explica por que no suben los puntos cuando no hay nadie mas.
-local aloneLabel = newLabel(panel, "FaltanRivales", 12, Color3.fromRGB(225, 225, 225), Enum.Font.Gotham)
+local aloneLabel = newLabel(panel, "FaltanRivales", 12, Color3.fromRGB(225, 225, 225), Style.BODY)
 aloneLabel.Text = "Espera a un rival para sumar"
 aloneLabel.Size = UDim2.fromOffset(200, 16)
 aloneLabel.Position = UDim2.new(0, 2, 1, 4)
@@ -85,7 +87,9 @@ aloneLabel.TextXAlignment = Enum.TextXAlignment.Left
 local noticeList = Instance.new("Frame")
 noticeList.Name = "Avisos"
 noticeList.AnchorPoint = Vector2.new(0.5, 0)
-noticeList.Position = UDim2.new(0.5, 0, 0, 92)
+-- En el telefono, por debajo de los botones de la izquierda.
+local noticeY = if UserInputService.TouchEnabled then 138 else 92
+noticeList.Position = UDim2.new(0.5, 0, 0, noticeY)
 noticeList.Size = UDim2.fromOffset(420, 120)
 noticeList.BackgroundTransparency = 1
 noticeList.Parent = screenGui
@@ -117,7 +121,7 @@ local function showNotice(amount, text)
 	end
 
 	noticeCounter += 1
-	local label = newLabel(noticeList, "Aviso", 20, GOLD, Enum.Font.GothamBold)
+	local label = newLabel(noticeList, "Aviso", 20, GREEN, Style.TITLE)
 	label.LayoutOrder = noticeCounter
 	label.Size = UDim2.new(1, 0, 0, 26)
 	label.Text = string.format("+%d  %s", amount, text)

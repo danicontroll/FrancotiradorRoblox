@@ -6,6 +6,9 @@
       "$className": "ReplicatedStorage",
       "Config": {
         "$path": "src/ReplicatedStorage/Config.luau"
+      },
+      "Style": {
+        "$path": "src/ReplicatedStorage/Style.luau"
       }
     },
     "ServerScriptService": {
@@ -86,6 +89,9 @@
         },
         "CoverLookClient": {
           "$path": "src/StarterPlayer/StarterPlayerScripts/CoverLookClient.client.luau"
+        },
+        "SoundClient": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/SoundClient.client.luau"
         },
         "PrisonClient": {
           "$path": "src/StarterPlayer/StarterPlayerScripts/PrisonClient.client.luau"

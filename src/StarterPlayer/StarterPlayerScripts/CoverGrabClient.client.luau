@@ -24,6 +24,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local Style = require(ReplicatedStorage:WaitForChild("Style"))
 local grab = Config.Grab
 local TouchControls = require(script.Parent:WaitForChild("TouchControls"))
 
@@ -75,20 +76,20 @@ hint.Name = "Aviso"
 hint.AnchorPoint = Vector2.new(0.5, 0.5)
 hint.Size = UDim2.fromOffset(grab.HintWidth, grab.HintHeight)
 hint.Position = UDim2.new(0.5, 0, 1, grab.HintOffsetY)
-hint.BackgroundColor3 = Color3.fromRGB(8, 12, 16)
-hint.BackgroundTransparency = 0.35
+hint.BackgroundColor3 = Style.INK
+hint.BackgroundTransparency = 0.1
 hint.BorderSizePixel = 0
 hint.Text = grab.HintText
 hint.TextSize = grab.HintTextSize
 hint.TextColor3 = grab.HintTextColor
-hint.Font = Enum.Font.GothamBold
+hint.FontFace = Style.TITLE
 hint.TextStrokeColor3 = Color3.new(0, 0, 0)
 hint.TextStrokeTransparency = 0.5
 hint.Visible = false
 hint.Parent = gui
 
 local hintCorner = Instance.new("UICorner")
-hintCorner.CornerRadius = UDim.new(0, 8)
+hintCorner.CornerRadius = UDim.new(0.5, 0)
 hintCorner.Parent = hint
 
 

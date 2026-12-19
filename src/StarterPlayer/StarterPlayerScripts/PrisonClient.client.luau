@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local Style = require(ReplicatedStorage:WaitForChild("Style"))
 
 local posters = Config.Posters
 local prison = Config.Prison
@@ -113,7 +114,7 @@ local function newText(parent, text, color, y, height)
 	label.Size = UDim2.fromScale(0.88, height)
 	label.Text = text
 	label.TextColor3 = color
-	label.Font = Enum.Font.Bangers
+	label.FontFace = Style.TITLE
 	label.TextScaled = true
 	label.Parent = parent
 end

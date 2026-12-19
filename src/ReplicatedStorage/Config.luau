@@ -11,7 +11,7 @@
 
 local Config = {}
 
-Config.Version = "0.36.0"
+Config.Version = "0.37.0"
 
 
 ----------------------------------------------------------------------
@@ -613,6 +613,21 @@ Config.Map = {
 	TrackWidth = 84, -- ancho total (60 hasta v0.35)
 	FloorThickness = 2,
 	RailHeight = 4,
+	-- Muro invisible sobre barandillas, rampa y torre. Solo lo notan los
+	-- personajes: balas, laser y explosiones lo atraviesan.
+	LimitHeight = 72,
+	LimitGroup = "Limites",
+	-- Rejas que salen de la barandilla hacia dentro: cortan el carril libre
+	-- del borde. Paran a los personajes, no a las balas. Los sitios posibles
+	-- caen justo entre dos filas de minas (Mine.StartZ y RowSpacing).
+	SideGates = {
+		StartZ = 57,
+		Step = 18,
+		Gap = 54, -- minimo entre dos rejas del mismo lado
+		Length = 10,
+		Height = 13,
+		Color = Color3.fromRGB(52, 50, 60),
+	},
 	FloorMaterial = Enum.Material.Slate,
 	RailMaterial = Enum.Material.Cobblestone,
 	RailColor = Color3.fromRGB(74, 68, 84),
@@ -1064,6 +1079,105 @@ Config.Prison = {
 	LampRange = 24,
 	LampBrightness = 1.4,
 	RubbleSpacing = 9,
+	FenceHeight = 6, -- reja sobre la barandilla
+	FenceSpacing = 20,
+}
+
+
+----------------------------------------------------------------------
+-- SONIDO Y MUSICA
+----------------------------------------------------------------------
+-- IDs de las bibliotecas que Roblox ofrece gratis para juegos de Roblox:
+-- efectos de "ProSoundEffects" y musica de "APMOfficial". Con varios IDs se
+-- elige uno al azar.
+Config.Audio = {
+	Enabled = true,
+	EffectsVolume = 1,
+	MaxWorldSounds = 24, -- a la vez, sin contar pasos
+
+	Steps = {
+		Stride = 5.2, -- studs entre dos pasos
+		Distance = 70, -- se oyen hasta aqui
+		Stone = { 9114523161, 9114523351, 9114523345, 9114523358 },
+		Wood = { 9120880067, 9120880314 },
+		Metal = { 9118244756, 9125818616 },
+		Sand = { 9118768193, 9118767941, 9118768256, 9118768199 },
+		Volume = { Stone = 0.45, Wood = 0.5, Metal = 0.3, Sand = 0.35 },
+		-- Lo que no esta aqui suena a piedra.
+		Materials = {
+			[Enum.Material.Wood] = "Wood",
+			[Enum.Material.WoodPlanks] = "Wood",
+			[Enum.Material.Metal] = "Metal",
+			[Enum.Material.CorrodedMetal] = "Metal",
+			[Enum.Material.DiamondPlate] = "Metal",
+			[Enum.Material.Sand] = "Sand",
+			[Enum.Material.Fabric] = "Sand",
+		},
+	},
+
+	-- A que suena cada tipo de cobertura.
+	Covers = {
+		Crate = "Wood", Barrel = "Wood", LowWall = "Stone",
+		Column = "Stone", Sandbags = "Sand", Container = "Metal",
+	},
+	Hit = {
+		Wood = { Ids = { 9120962232, 9120962381, 9120962638 }, Volume = 0.8, Distance = 260 },
+		Stone = { Ids = { 9118598279, 9118598469 }, Volume = 0.9, Distance = 260 },
+		Metal = { Ids = { 9116684830, 9116684733 }, Volume = 0.7, Distance = 300 },
+		Sand = { Ids = { 9118768193, 9118768256 }, Volume = 0.8, Distance = 220 },
+	},
+	Break = {
+		Wood = { Ids = { 9120801590, 9120801707, 9120801774 }, Volume = 1, Distance = 320, Time = 3 },
+		Stone = { Ids = { 9118586709, 9125869141 }, Volume = 1, Distance = 320, Time = 3 },
+		Metal = { Ids = { 9116546594, 9116546326 }, Volume = 0.7, Distance = 360, Time = 4 },
+		Sand = { Ids = { 9118767967, 9118767938 }, Volume = 1, Distance = 260, Time = 3 },
+	},
+	Drag = {
+		Volume = 0.5,
+		Wood = 9120842179, Stone = 9113807243, Metal = 9116893222, Sand = 9113807243,
+	},
+	MineBeep = { Ids = { 9118777437 }, Volume = 1.5, Distance = 26, Time = 1 },
+	Torch = { Id = 9112780462, Volume = 0.35, Distance = 42 },
+	Ambience = {
+		{ Id = 9114057128, Volume = 0.8 }, -- viento
+		{ Id = 9112846454, Volume = 0.05 }, -- presos a lo lejos
+	},
+
+	Cues = {
+		Death = { Ids = { 9113480915 }, Volume = 0.8, Distance = 200 },
+		Ricochet = { Ids = { 9118168585, 9118168273, 9118168320 }, Volume = 0.6 },
+		MagOut = { Ids = { 9113104176 }, Volume = 0.8 },
+		MagIn = { Ids = { 9113104337 }, Volume = 0.8 },
+		Bolt = { Ids = { 9116728376 }, Volume = 0.8 },
+		Scope = { Ids = { 9119717523 }, Volume = 0.5 },
+		Empty = { Ids = { 9114706610 }, Volume = 2 },
+		HitMarker = { Ids = { 9113568548 }, Volume = 0.7 },
+		Points = { Ids = { 9126073001 }, Volume = 0.4 },
+		NewSniper = { Ids = { 9119661640 }, Volume = 0.3 },
+		Notice = { Ids = { 9113763639 }, Volume = 0.5 },
+		Click = { Ids = { 9119717529 }, Volume = 0.5 },
+	},
+
+	Music = {
+		Volume = 0.5,
+		FadeIn = 0.8, -- segundos, aproximados
+		FadeOut = 2.5,
+		Layers = {
+			{ Id = 1843821342, Volume = 0.5 }, -- calma: "Tension Repeat Drones 22"
+			{ Id = 1842923627, Volume = 0.55 }, -- tension: "Stealth Raid"
+			{ Id = 1838618449, Volume = 0.6 }, -- peligro: "Drums Of War (Drums Only)"
+		},
+		Heartbeat = { Id = 9043365842, Volume = 0.8 }, -- el laser te apunta
+	},
+	-- Que sube la musica a "peligro" y cuanto dura (distancias en studs).
+	Tension = {
+		Hold = 6,
+		LaserDistance = 14,
+		ImpactDistance = 25,
+		BlastDistance = 60,
+		TowerDistance = 150, -- tramo final: peligro para los dos roles
+		StartZ = 40, -- pasada la salida, con francotirador, hay tension
+	},
 }
 
 

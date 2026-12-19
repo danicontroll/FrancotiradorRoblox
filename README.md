@@ -1,6 +1,6 @@
 # Francotirador (Roblox)
 
-Version actual: **v0.36.0** (2026-12-19). Este es el unico documento vivo del proyecto: contexto, guia, hoja de ruta, biblioteca de sistemas e historial.
+Version actual: **v0.37.0** (2026-12-19). Este es el unico documento vivo del proyecto: contexto, guia, hoja de ruta, biblioteca de sistemas e historial.
 
 Carrera de 800 studs contra un francotirador: los corredores avanzan cubriendose y quien lo toca se queda con su puesto. Pensado para mas de 20 personas por servidor.
 
@@ -43,6 +43,16 @@ Carrera de 800 studs contra un francotirador: los corredores avanzan cubriendose
 - Patio de prision: seis carteles gigantes y uno enorme tras la torre, con focos desde abajo; muros con alambre, torres de vigilancia con reflectores, porticos de sector, jaulas y farolas.
 - Capa VHS con tres niveles (completo, suave, apagado): boton VHS o tecla V. En movil empieza en suave.
 
+- Tipografia Montserrat Black, papel crema, tinta negra y un acento verde neon; botones en pildora y estallido de picos en el principal.
+
+**Bordes del mapa**
+- Muros invisibles sobre barandillas, rampa y torre: solo paran a los personajes, no a las balas.
+- Rejas que salen de la barandilla cada 54 studs o mas: ya no se puede ir de punta a punta pegado al borde.
+
+**Sonido y musica**
+- Pasos distintos en piedra, madera, metal y arena; golpe y rotura segun la cobertura; recarga, gatillo vacio, mira, acierto, bala cercana, arrastre, minas, avisos, botones, viento y antorchas.
+- Musica en tres capas: calma, tension (hay francotirador) y peligro (laser, bala o explosion cerca, o tramo final). Si el laser te apunta se oye un latido. Se quita con el boton MUSICA o la tecla M.
+
 **Movil y tableta**
 - Botones tactiles, giro rebajado con el zoom, efectos a la mitad y pantalla en horizontal.
 
@@ -57,7 +67,10 @@ Studio no permite comprobar esto:
 Tambien falta:
 - Que una persona apunte con su raton (v0.31.0): la suavidad se midio con un raton simulado.
 - Que varias personas disparen a la vez a la misma cobertura: se probo con un script.
-- Escuchar el sonido.
+- Escuchar el sonido y la musica: se comprobo que los 53 audios cargan y que las capas cambian, pero nadie ha juzgado como suenan ni el volumen entre ellos (`Config.Audio`).
+- El latido y la musica de peligro con un rival real apuntando: se simulo el laser.
+
+**Musica y directos:** las pistas son de APM, incluidas en la biblioteca gratuita de Roblox y validas dentro de Roblox. No se encontro nada oficial que garantice que no haya reclamaciones en directos o videos (Twitch, YouTube, Kick, TikTok). Para emitir, quitar la musica con M.
 
 **Antes de publicar, los carteles:** Roblox no lee imagenes de una carpeta. Hay que subir `assets/carteles/cartel_1.png` y `cartel_2.png` a Roblox y poner sus ID en `Config.Posters.Images`. Sin ID, en Studio se ve una copia de 16 colores y en el juego publicado sale el lema en texto. Los logos (Kick, TikTok, Twitch) y el usuario de la imagen pueden hacer que la moderacion la rechace: conviene tener una version sin ellos.
 
@@ -118,6 +131,7 @@ Tambien falta:
 | Arrastrar cobertura | Mantener E | AGARRAR / SOLTAR |
 | Instrucciones | H o boton "?" | Boton "?" |
 | Efecto VHS | V o boton VHS | Boton VHS |
+| Musica si / no | M o boton MUSICA | Boton MUSICA |
 
 Clic derecho o Q ponen y quitan la mira, salvo para el francotirador, que no puede quitarla. En movil, tocar la pantalla apunta, no dispara.
 
@@ -145,6 +159,8 @@ Todo en `src/ReplicatedStorage/Config.luau`.
 | `Restore` | `Delay` (30 s), `Interval` (pausa entre dos), `Retry` (sitio ocupado) |
 | `Mine` | `FuseTime`, `LethalRadius`, `BlastRadius`, `CoverDamageScale`; `Push`, `Chain` y `Hole` se apagan con `Enabled=false`; `Explosion`, `Shake`, `Crater` y `Sound` son solo aspecto |
 | `Look` | Luz, cielo, niebla, color y ruinas (`Look.Scenery`) |
+| `Map.LimitHeight`, `Map.SideGates` | Muro invisible del borde; rejas laterales: separacion, largo y alto |
+| `Audio` | ID y volumen de cada sonido, pasos por material, musica por capas y que sube la tension |
 | `Prison` | Muros, torres de vigilancia, porticos, farolas y detalles del suelo |
 | `Posters` | Carteles: ID de las imagenes, tamano, sitio y focos |
 | `CoverLook` | Detalle de las coberturas en cada cliente |
@@ -159,12 +175,14 @@ Todo en `src/ReplicatedStorage/Config.luau`.
 - `build/Francotirador.rbxlx`: place generado, con los scripts dentro.
 - `docs/HISTORIAL_MAESTRO.txt`: archivo historico con el diseno original y el detalle tecnico hasta v0.30.0. No se actualiza.
 
+**Compartido** (`src/ReplicatedStorage/`): `Config` (numeros) y `Style` (letra, colores y botones).
+
 **Servidor** (`src/ServerScriptService/`)
 
 | Script | Funcion |
 |---|---|
 | `BuildMapOnStart` | Construye el mapa al arrancar y pone la luz |
-| `MapBuilder` | Pista, torre, tableros, coberturas y su restauracion |
+| `MapBuilder` | Pista, torre, limites, rejas, tableros, coberturas y su restauracion |
 | `Scenery` | Luz, niebla y ruinas; nada de esto choca ni frena balas |
 | `Prison` | Carteles, focos, muros, torres y detalles; lo llama `Scenery` |
 | `RoleService` | Quien es el francotirador, relevo e inactividad |
@@ -176,7 +194,7 @@ Todo en `src/ReplicatedStorage/Config.luau`.
 | `SpawnProtection` | Escudo de salida |
 | `ScoreService`, `ScoreStore` | Puntos de la partida; total guardado y ranking |
 | `MatchStats` | Informe `[Informe]` cada 5 min y al cerrar |
-| `PlayerCollisions` | Los personajes no chocan entre si ni con los escombros |
+| `PlayerCollisions` | Los personajes no chocan entre si ni con los escombros; solo ellos chocan con los limites |
 
 **Cliente** (`src/StarterPlayer/StarterPlayerScripts/`)
 
@@ -189,6 +207,7 @@ Todo en `src/ReplicatedStorage/Config.luau`.
 | `CoverGrabClient` | Arrastre |
 | `ExplosionClient` | Explosiones, crateres, parpadeo, sacudida y empuje propio |
 | `VhsClient` | Capa VHS |
+| `SoundClient` | Todos los sonidos salvo disparo y explosion, ambiente y musica |
 | `ScoreClient`, `ScoreboardClient` | Puntos en pantalla y tableros |
 | `InstructionsClient` | Instrucciones |
 | `TouchControls` | Botones tactiles y efectos rebajados |
@@ -373,6 +392,14 @@ Solo QUEUE-001 no depende de nada. Los demas leen `Config`, asi que hay que copi
 ## 11. Historial de versiones
 
 Para volver a una version: `git log` y despues `git checkout <commit>`. La `v0.30.0` tiene ademas una etiqueta.
+
+### v0.37.0 - 2026-12-19 - Sonido, musica, bordes y tipografia
+- **Cambios:** sonidos y pasos por material; musica segun la tension; limites invisibles y reja sobre la barandilla; rejas laterales; tipografia y botones nuevos en HUD, tableros y porticos.
+- **Por que:** pedido del dueno: se podia cruzar el mapa saltando al muro del borde. Las rejas laterales se anadieron porque ademas quedaba un carril sin coberturas pegado a la barandilla.
+- **Archivos:** nuevos `Style`, `SoundClient`; `Config`, `MapBuilder`, `PlayerCollisions`, `Prison`, `Scenery`, todos los clientes con interfaz, `tools/`, `default.project.json`.
+- **Pruebas:** 800 studs saltando contra cada borde sin pasar la barandilla; pista, salida, rampa y torre cerradas; las rejas solo se cruzan por la punta (a 16, 50 y 100 de velocidad) y ninguna mina queda pegada; impactos de 117 a 874 studs; todo destruido vuelve en 46.8 s sin duplicados; 53 de 53 audios cargan. PC a 60 fps, peor tiron 130 ms al destruir todo. Galaxy S22 Ultra simulado: 60 fps y textos sin solaparse.
+- **Nota:** saltar contra cualquier pared da unos 2 studs mas de altura; es de Roblox, no de los limites.
+- **Pendiente:** oir la mezcla, partida real y movil real.
 
 ### v0.36.0 - 2026-12-19 - Prision, carteles y mapa grande
 - **Cambios:** pista de 800 x 84 studs (antes 500 x 60), 107 coberturas (antes 39) y 41 minas (antes 24); sacos, contenedores y columnas; carteles gigantes con focos desde abajo; muros, torres, porticos, jaulas, farolas y detalles del suelo. Miras con mas alcance (480 / 830 / 1250) para llegar a la salida. La cola de reaparicion va al doble de ritmo (0.1 s).
