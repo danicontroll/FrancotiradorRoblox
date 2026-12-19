@@ -98,13 +98,56 @@ function builders.Barrel(add, size, sx)
 end
 
 
+-- Sacos: cada celda son dos sacos abultados, trabados por hileras.
+function builders.Sandbags(add, size, _, sy, _, rng)
+	local shift = if sy == 0 then size.X * 0.08 else 0
+	for _, x in ipairs({ -0.25, 0.25 }) do
+		add(
+			Vector3.new(size.X * 0.47, size.Y * 0.84, size.Z + rng:NextNumber(0.2, 0.6)),
+			CFrame.new(size.X * x + shift, 0, 0) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-4, 4))),
+			Enum.Material.Sand, look.BagColor:Lerp(look.BagDarkColor, rng:NextNumber())
+		)
+	end
+end
+
+-- Contenedor: chapa nervada, aristas de acero y barras de puerta.
+function builders.Container(add, size, sx, sy, sz)
+	local half = size / 2
+	for _, x in ipairs({ -0.25, 0.25 }) do
+		add(Vector3.new(size.X * 0.2, size.Y, 0.3), CFrame.new(size.X * x, 0, sz * half.Z),
+			Enum.Material.Metal, look.RibColor)
+	end
+	add(Vector3.new(size.X, 0.6, 0.6), CFrame.new(0, sy * (half.Y - 0.15), sz * (half.Z - 0.1)),
+		Enum.Material.Metal, look.IronColor)
+	if math.abs(sx) == 1 then
+		add(Vector3.new(0.6, size.Y, 0.6), CFrame.new(sx * (half.X - 0.1), 0, sz * (half.Z - 0.1)),
+			Enum.Material.Metal, look.IronColor)
+		add(Vector3.new(0.3, size.Y * 0.9, 0.3), CFrame.new(sx * half.X, 0, 0),
+			Enum.Material.Metal, look.IronColor)
+	end
+end
+
+-- Columna: basa y capitel mas anchos, y juntas entre tambores.
+function builders.Column(add, size, sx)
+	local round = Enum.PartType.Cylinder
+	if sx < 1 then
+		add(Vector3.new(0.3, size.Y + 0.25, size.Z + 0.25), CFrame.new(size.X / 2, 0, 0),
+			look.WallMaterial, look.StoneColor, round)
+	end
+	if sx ~= 0 then
+		add(Vector3.new(1, size.Y + 1, size.Z + 1), CFrame.new(sx * (size.X / 2 - 0.5), 0, 0),
+			look.WallMaterial, look.CapColor, round)
+	end
+end
+
+
 ----------------------------------------------------------------------
 -- Marcas de dano
 ----------------------------------------------------------------------
 -- Madera: rajas largas a favor de la veta. Piedra: quebradas y mas anchas.
 local function addCrack(place, kind, size, rng)
 	local width = rng:NextNumber(0.05, 0.12)
-	if kind == "Barrel" then
+	if cellsConfig[kind].Round then
 		local angle = rng:NextNumber(0, math.pi * 2)
 		place(
 			Vector3.new(size.X * rng:NextNumber(0.4, 0.95), 0.06, width),

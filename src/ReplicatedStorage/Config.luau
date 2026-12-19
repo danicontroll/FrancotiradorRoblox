@@ -11,7 +11,7 @@
 
 local Config = {}
 
-Config.Version = "0.35.0"
+Config.Version = "0.36.0"
 
 
 ----------------------------------------------------------------------
@@ -101,6 +101,51 @@ Config.Destruction = {
 			DustColor = Color3.fromRGB(176, 142, 108),
 			GrainsPerHit = 9,
 			DustPerHit = 5,
+		},
+		Sandbags = {
+			-- Tres hileras de sacos. Aguantan poco cada una, pero caen de
+			-- arriba abajo.
+			Divisions = Vector3.new(3, 3, 1),
+			CellHealth = 90,
+			Pieces = { Vector3.new(0.6, 0.5, 0.6), Vector3.new(0.35, 0.3, 0.4) },
+			Density = 1.2,
+			Color = Color3.fromRGB(150, 134, 102),
+			ColorSpread = 0.1,
+			Material = Enum.Material.Sand,
+			DamageTint = Color3.fromRGB(84, 72, 54),
+			DustColor = Color3.fromRGB(214, 190, 146),
+			GrainsPerHit = 12,
+			DustPerHit = 8,
+		},
+		Container = {
+			-- La cobertura mas grande: protege a varios a la vez.
+			Divisions = Vector3.new(4, 2, 2),
+			CellHealth = 160,
+			Pieces = { Vector3.new(0.8, 0.6, 0.08), Vector3.new(0.5, 0.08, 0.5) },
+			Density = 1.4,
+			Color = Color3.fromRGB(62, 98, 108),
+			ColorSpread = 0.06,
+			Material = Enum.Material.Metal,
+			DamageTint = Color3.fromRGB(40, 46, 50),
+			DustColor = Color3.fromRGB(150, 160, 166),
+			GrainsPerHit = 9,
+			DustPerHit = 4,
+		},
+		Column = {
+			-- Columna de piedra en pie: alta y estrecha. Al romper la base
+			-- cae entera. Girada como el barril: el eje X es la altura.
+			Divisions = Vector3.new(3, 1, 1),
+			Round = true,
+			CellHealth = 170,
+			Pieces = { Vector3.new(0.5, 0.5, 0.7), Vector3.new(0.4, 0.35, 0.45), Vector3.new(0.25, 0.3, 0.3) },
+			Density = 1.6,
+			Color = Color3.fromRGB(134, 128, 142),
+			ColorSpread = 0.14,
+			Material = Enum.Material.Slate,
+			DamageTint = Color3.fromRGB(72, 68, 78),
+			DustColor = Color3.fromRGB(205, 203, 196),
+			GrainsPerHit = 12,
+			DustPerHit = 6,
 		},
 	},
 
@@ -213,7 +258,7 @@ Config.Destruction = {
 Config.Restore = {
 	Enabled = true,
 	Delay = 30, -- segundos
-	Interval = 0.2, -- pausa entre dos reapariciones (orden visible)
+	Interval = 0.1, -- pausa entre dos reapariciones (orden visible)
 	Retry = 1, -- segundos entre intentos si el sitio esta ocupado
 }
 
@@ -336,8 +381,8 @@ Config.Stats = {
 -- El rifle lo asigna RoleService al primero que toma el puesto.
 --
 -- MIRAS: cada una cambia el zoom y el ALCANCE MAXIMO del disparo.
--- El alcance importa: desde el puesto (z ~ 590) hasta la salida (z = 10)
--- hay ~580 studs. Con la mira 4x no se llega; con la 12x si.
+-- El alcance importa: desde el puesto (z ~ 894) hasta la salida (z = 10)
+-- hay ~885 studs. Con la mira 4x no se llega; con la 12x si.
 Config.Weapon = {
 	ToolName = "RifleFrancotirador",
 	Damage = 100, -- dano a humanoides si OneShotKill esta desactivado
@@ -349,19 +394,19 @@ Config.Weapon = {
 		{
 			Name = "Mira 4x",
 			Zoom = 42, -- FieldOfView de la camara (menos = mas zoom)
-			Range = 300, -- studs maximos del raycast
+			Range = 480, -- studs maximos del raycast
 			Reticle = "Duplex",
 		},
 		{
 			Name = "Mira 8x",
 			Zoom = 22,
-			Range = 520,
+			Range = 830,
 			Reticle = "MilDot",
 		},
 		{
 			Name = "Mira 12x",
 			Zoom = 10,
-			Range = 800,
+			Range = 1250,
 			Reticle = "Cross",
 		},
 	},
@@ -487,7 +532,7 @@ Config.Weapon = {
 		Volume = 1,
 		PlaybackSpeed = 0.85,
 		RollOffMinDistance = 25,
-		RollOffMaxDistance = 1000,
+		RollOffMaxDistance = 1500,
 		RollOffMode = Enum.RollOffMode.InverseTapered,
 	},
 
@@ -550,7 +595,7 @@ Config.Weapon = {
 
 	Testing = {
 		-- true = el rifle aparece equipado al reaparecer (para probar
-		-- rapido sin correr los 500 studs). false = no se entrega al
+		-- rapido sin correr los studs de la pista). false = no se entrega al
 		-- aparecer; se obtiene llegando a la zona de captura del puesto.
 		GiveOnSpawn = false,
 	},
@@ -564,8 +609,8 @@ Config.Map = {
 	Seed = 2026, -- semilla del generador de coberturas (mismo mapa siempre)
 	RemoveDefaultBaseplate = true, -- borra Baseplate y SpawnLocation por defecto
 
-	TrackLength = 500, -- P-03  PROPUESTA (studs)
-	TrackWidth = 60, -- ancho total; 3 carriles visuales de 20
+	TrackLength = 800, -- studs (500 hasta v0.35)
+	TrackWidth = 84, -- ancho total (60 hasta v0.35)
 	FloorThickness = 2,
 	RailHeight = 4,
 	FloorMaterial = Enum.Material.Slate,
@@ -578,14 +623,14 @@ Config.Map = {
 	-- Plataforma de salida: casi todo el ancho, para que 30 personas
 	-- aparezcan repartidas. La primera cobertura esta en z = 24.
 	Spawn = {
-		Size = Vector3.new(50, 1, 14),
+		Size = Vector3.new(74, 1, 14),
 		Z = 10,
 		Color = Color3.fromRGB(38, 104, 82),
 		Transparency = 0.45,
 	},
 
 	-- Carriles donde se colocan las coberturas (x en studs, 0 = centro)
-	CoverLanes = { -22, -11, 0, 11, 22 },
+	CoverLanes = { -33, -22, -11, 0, 11, 22, 33 },
 	FirstRowOffset = 24, -- primera fila de coberturas empieza aqui
 
 	-- Tres tramos (P-06)
@@ -593,31 +638,31 @@ Config.Map = {
 		{
 			Name = "Salida",
 			ZStart = 0,
-			ZEnd = 120,
-			RowSpacing = 18, -- muchas coberturas, para entrar en ritmo
-			MinCovers = 2,
-			MaxCovers = 3,
-			CoverTypes = { "Crate", "LowWall", "Barrel" },
+			ZEnd = 180,
+			RowSpacing = 20, -- muchas coberturas, para entrar en ritmo
+			MinCovers = 3,
+			MaxCovers = 5,
+			CoverTypes = { "Crate", "LowWall", "Barrel", "Sandbags", "Column" },
 			Color = Color3.fromRGB(142, 136, 152),
 		},
 		{
 			Name = "TramoMedio",
-			ZStart = 120,
-			ZEnd = 380,
-			RowSpacing = 42, -- mas abierto: decide quien arriesga
-			MinCovers = 1,
-			MaxCovers = 2,
-			CoverTypes = { "Crate", "LowWall", "Barrel" },
+			ZStart = 180,
+			ZEnd = 620,
+			RowSpacing = 36, -- mas abierto: decide quien arriesga
+			MinCovers = 2,
+			MaxCovers = 4,
+			CoverTypes = { "Crate", "LowWall", "Barrel", "Sandbags", "Container", "Column" },
 			Color = Color3.fromRGB(130, 123, 141),
 		},
 		{
 			Name = "ZonaFinal",
-			ZStart = 380,
-			ZEnd = 500,
+			ZStart = 620,
+			ZEnd = 800,
 			RowSpacing = 26, -- densidad media + rampa de captura
-			MinCovers = 2,
-			MaxCovers = 2,
-			CoverTypes = { "LowWall", "Crate", "Barrel" },
+			MinCovers = 3,
+			MaxCovers = 4,
+			CoverTypes = { "LowWall", "Crate", "Barrel", "Sandbags", "Container" },
 			Color = Color3.fromRGB(118, 110, 130),
 		},
 	},
@@ -626,7 +671,7 @@ Config.Map = {
 	-- salida para verlos nada mas aparecer.
 	Boards = {
 		Size = Vector3.new(44, 34, 1), -- ancho, alto, grosor (studs)
-		OffsetX = 52, -- distancia al centro de la pista
+		OffsetX = 66, -- distancia al centro de la pista
 		Z = 110, -- distancia desde el inicio
 		BaseHeight = 4, -- altura del borde inferior
 		FaceZ = 10, -- punto de la pista al que miran (la salida)
@@ -663,11 +708,11 @@ Config.Mine = {
 	-- Colocacion: una mina por fila, en el primer carril libre. La
 	-- comprobacion de espacio evita que aparezcan dentro de una
 	-- cobertura, asi siempre se ven.
-	Lanes = { -24, -12, 0, 12, 24 },
+	Lanes = { -36, -24, -12, 0, 12, 24, 36 },
 	StartZ = 48,
-	EndZ = 472,
-	RowSpacing = 18, -- una mina cada 18 studs (24 minas, antes 12)
-	MaxMines = 24,
+	EndZ = 772,
+	RowSpacing = 18, -- una mina cada 18 studs
+	MaxMines = 41,
 	Clearance = 5, -- radio libre alrededor de cada mina (studs)
 
 	-- Aspecto
@@ -884,7 +929,7 @@ Config.Grab = {
 	-- Limites de la pista (no se puede sacar la cobertura del mapa)
 	TrackMargin = 7, -- studs desde el borde lateral de la pista
 	MinZ = 12, -- no se puede arrastrar mas atras de la salida
-	MaxZ = 492, -- no se puede arrastrar sobre la rampa
+	MaxZ = 792, -- no se puede arrastrar sobre la rampa
 
 	-- Movimiento
 	DragSpeed = 26, -- studs/s maximos (frena teletransportes)
@@ -930,7 +975,7 @@ Config.Look = {
 		GlobalShadows = true,
 	},
 	Atmosphere = {
-		Density = 0.26, -- mas alto = menos se ve a lo lejos
+		Density = 0.2, -- mas alto = menos se ve a lo lejos
 		Offset = 0.1,
 		Color = Color3.fromRGB(128, 108, 158),
 		Decay = Color3.fromRGB(62, 44, 84),
@@ -962,13 +1007,13 @@ Config.Look = {
 		FarColor = Color3.fromRGB(36, 30, 48),
 		WindowColor = Color3.fromRGB(214, 140, 255),
 		PierSpacing = 60, -- studs entre pilas del puente
-		RuinsStartZ = 150, -- antes de aqui taparian los tableros
+		RuinsStartZ = 175, -- antes de aqui taparian los tableros
 		PillarSpacing = 55,
 		PillarMin = 10, -- altura de los pilares sobre la pista
 		PillarMax = 24,
-		ArchZ = { 205, 340 },
+		ArchZ = { 330, 560 },
 		ArchHeight = 34, -- por encima de la linea de tiro de la torre
-		FarTowers = 14,
+		FarTowers = 20,
 		TorchSpacing = 48,
 		TorchRange = 26,
 		TorchBrightness = 2.2,
@@ -976,6 +1021,89 @@ Config.Look = {
 		FlameEndColor = Color3.fromRGB(190, 40, 90),
 		FlameRate = 9,
 	},
+}
+
+
+----------------------------------------------------------------------
+-- PATIO DE PRISION
+----------------------------------------------------------------------
+-- Muros con alambre, torres de vigilancia, porticos de sector y detalles
+-- de la pista (Prison). Nada de esto choca ni frena balas.
+Config.Prison = {
+	Enabled = true,
+	ConcreteMaterial = Enum.Material.Concrete,
+	ConcreteColor = Color3.fromRGB(82, 78, 90),
+	ConcreteDark = Color3.fromRGB(54, 50, 60),
+	SteelColor = Color3.fromRGB(48, 46, 54),
+	ClothColor = Color3.fromRGB(158, 22, 26), -- rojo de los carteles
+	StarColor = Color3.fromRGB(236, 222, 196),
+	HazardColor = Color3.fromRGB(196, 150, 48),
+
+	WallStartZ = 165, -- antes de aqui taparia los tableros
+	WallOffset = 16, -- studs por fuera de la barandilla
+	WallTop = 5,
+	WirePostSpacing = 20,
+
+	-- Torres de vigilancia: lado (1 = izquierda del corredor) y z.
+	Towers = {
+		{ -1, 205 }, { 1, 330 }, { -1, 400 }, { 1, 535 }, { -1, 600 }, { 1, 745 },
+	},
+	TowerOffset = 36,
+	TowerHeight = 30,
+	-- Los reflectores barren el cielo, nunca la pista: no deslumbran al
+	-- francotirador ni delatan a un corredor.
+	SearchColor = Color3.fromRGB(226, 236, 255),
+	SearchLength = 150,
+	SearchSweep = 45, -- grados a cada lado
+	SearchPitch = 32, -- grados hacia arriba
+	SearchSpeed = 0.35,
+
+	GateHeight = 40, -- por encima de la linea de tiro de la torre
+	LampSpacing = 52, -- farolas enjauladas en la barandilla
+	LampColor = Color3.fromRGB(255, 214, 150),
+	LampRange = 24,
+	LampBrightness = 1.4,
+	RubbleSpacing = 9,
+}
+
+
+----------------------------------------------------------------------
+-- CARTELES GIGANTES
+----------------------------------------------------------------------
+-- Images: ID de cada imagen ya subida a Roblox ("rbxassetid://123"). El
+-- archivo original esta en assets/carteles/cartel_N.png. Con el ID vacio,
+-- en Studio se ve una copia que mete generar_place.ps1 dentro del place, y
+-- en el juego publicado sale el lema en texto: Roblox exige subir (y
+-- revisar) toda imagen que vean los jugadores.
+Config.Posters = {
+	Enabled = true,
+	Images = { "", "" },
+	FallbackTop = "TODOS SERAN",
+	FallbackMain = "CALVOS",
+	PaperColor = Color3.fromRGB(236, 222, 196),
+	InkColor = Color3.fromRGB(178, 22, 24),
+
+	Size = Vector2.new(57, 76), -- ancho y alto en studs (proporcion 3:4)
+	OffsetX = 88, -- distancia al centro de la pista
+	BaseY = 22, -- altura del borde inferior: los focos asoman sobre el muro
+	LookAhead = 150, -- miran a la pista este tramo antes de llegar
+	-- Lado (1 = izquierda del corredor), z e imagen. Se ven por los dos
+	-- lados: el corredor de frente y el francotirador por detras.
+	List = {
+		{ 1, 235, 1 }, { -1, 305, 2 }, { 1, 435, 2 }, { -1, 505, 1 }, { 1, 640, 1 }, { -1, 700, 2 },
+	},
+	-- El mas grande, detras de la torre: se ve desde la salida.
+	Main = { Size = Vector2.new(108, 144), BaseY = 46, Behind = 46, Image = 1, BeamTransparency = 0.72 },
+
+	-- Focos en el suelo que alumbran hacia arriba.
+	Lamps = 3,
+	MainLamps = 5,
+	LampColor = Color3.fromRGB(255, 240, 206),
+	LampBrightness = 8,
+	LampAngle = 70,
+	BeamTransparency = 0.35, -- haz visible (1 = invisible)
+	-- Brillo de la imagen arriba del todo; abajo siempre es 1.
+	TopShade = 0.3,
 }
 
 
@@ -993,6 +1121,9 @@ Config.CoverLook = {
 	CapColor = Color3.fromRGB(108, 101, 118),
 	MossColor = Color3.fromRGB(98, 122, 84),
 	MossChance = 0.25,
+	BagColor = Color3.fromRGB(226, 208, 168),
+	BagDarkColor = Color3.fromRGB(186, 166, 128),
+	RibColor = Color3.fromRGB(96, 138, 148),
 }
 
 

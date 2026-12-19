@@ -49,6 +49,10 @@ $scenerySrc = Read-Src "src\ServerScriptService\Scenery.luau"
 $coverLookSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\CoverLookClient.client.luau"
 $vhsSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\VhsClient.client.luau"
 
+$prisonSrc = Read-Src "src\ServerScriptService\Prison.luau"
+$prisonClientSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\PrisonClient.client.luau"
+. (Join-Path $PSScriptRoot "carteles.ps1")
+
 $instructionsSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\InstructionsClient.client.luau"
 
 $script:nextReferent = 0
@@ -79,6 +83,7 @@ $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine('    <Properties><string name="Name">ReplicatedStorage</string></Properties>')
 $ref = New-Ref
 [void]$sb.AppendLine("    <Item class=""ModuleScript"" referent=""$ref""><Properties><string name=""Name"">Config</string><ProtectedString name=""Source"">$(CData $configSrc)</ProtectedString></Properties></Item>")
+[void]$sb.AppendLine((Get-CartelXml (Join-Path $root "assets\carteles") $configSrc))
 [void]$sb.AppendLine('  </Item>')
 
 # ServerScriptService
@@ -88,6 +93,7 @@ foreach ($pair in @(
     @("ModuleScript", "MapBuilder", $mapSrc),
     @("ModuleScript", "RestoreQueue", $restoreSrc),
     @("ModuleScript", "Scenery", $scenerySrc),
+    @("ModuleScript", "Prison", $prisonSrc),
     @("Script", "BuildMapOnStart", $buildSrc),
     @("ModuleScript", "CoverDestructionService", $destructSrc),
     @("ModuleScript", "RoleService", $roleSrc),
@@ -120,7 +126,8 @@ foreach ($pair in @(
     @("ModuleScript", "TouchControls", $touchSrc),
     @("LocalScript", "InstructionsClient", $instructionsSrc),
     @("LocalScript", "CoverLookClient", $coverLookSrc),
-    @("LocalScript", "VhsClient", $vhsSrc)
+    @("LocalScript", "VhsClient", $vhsSrc),
+    @("LocalScript", "PrisonClient", $prisonClientSrc)
 )) {
   $ref = New-Ref
   [void]$sb.AppendLine("      <Item class=""$($pair[0])"" referent=""$ref""><Properties><string name=""Name"">$(Esc $pair[1])</string><bool name=""Disabled"">false</bool><ProtectedString name=""Source"">$(CData $pair[2])</ProtectedString></Properties></Item>")

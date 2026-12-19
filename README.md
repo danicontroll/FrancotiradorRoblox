@@ -1,8 +1,8 @@
 # Francotirador (Roblox)
 
-Version actual: **v0.35.0** (2026-12-17). Este es el unico documento vivo del proyecto: contexto, guia, hoja de ruta, biblioteca de sistemas e historial.
+Version actual: **v0.36.0** (2026-12-19). Este es el unico documento vivo del proyecto: contexto, guia, hoja de ruta, biblioteca de sistemas e historial.
 
-Carrera de 500 studs contra un francotirador: los corredores avanzan cubriendose y quien lo toca se queda con su puesto. Pensado para mas de 20 personas por servidor.
+Carrera de 800 studs contra un francotirador: los corredores avanzan cubriendose y quien lo toca se queda con su puesto. Pensado para mas de 20 personas por servidor.
 
 1. [Estado actual](#1-estado-actual)
 2. [Sin comprobar y siguiente paso](#2-sin-comprobar-y-siguiente-paso)
@@ -29,10 +29,10 @@ Carrera de 500 studs contra un francotirador: los corredores avanzan cubriendose
 - El apuntado con raton es continuo y la bala va al punto exacto del centro de la mira.
 
 **Coberturas y minas**
-- Cajas, muros y barriles se rompen por celdas: impacto, grietas, piezas sueltas y derrumbe. Lo que se queda sin apoyo cae.
+- Cajas, muros, barriles, sacos, contenedores y columnas se rompen por celdas: impacto, grietas, piezas sueltas y derrumbe. Lo que se queda sin apoyo cae.
 - Se arrastran con E (boton AGARRAR en movil).
 - Minas: mecha de 0.8 s (0.12 s si se les dispara), empuje, reaccion en cadena, y hueco en el suelo con dos explosiones en la misma zona. Una cobertura en medio reduce el dano un 70 %.
-- Coberturas destruidas y minas usadas vuelven a los 30 s, a su sitio original y en el orden en que cayeron. Si alguien ocupa el sitio, esperan.
+- Coberturas destruidas y minas usadas vuelven a los 30 s, a su sitio original y en el orden en que cayeron. Si alguien ocupa el sitio, esperan. Si se destruye todo a la vez, la ultima tarda unos 47 s.
 
 **Puntos**
 - Por avanzar, tomar el puesto, relevar y eliminar (extra por mina y rachas). Hacen falta 2 jugadores para sumar.
@@ -40,6 +40,7 @@ Carrera de 500 studs contra un francotirador: los corredores avanzan cubriendose
 
 **Aspecto**
 - Noche dark fantasy: puente de piedra, ruinas, antorchas y niebla. Los jugadores, las minas y las coberturas quedan claros sobre la pista.
+- Patio de prision: seis carteles gigantes y uno enorme tras la torre, con focos desde abajo; muros con alambre, torres de vigilancia con reflectores, porticos de sector, jaulas y farolas.
 - Capa VHS con tres niveles (completo, suave, apagado): boton VHS o tecla V. En movil empieza en suave.
 
 **Movil y tableta**
@@ -58,11 +59,14 @@ Tambien falta:
 - Que varias personas disparen a la vez a la misma cobertura: se probo con un script.
 - Escuchar el sonido.
 
+**Antes de publicar, los carteles:** Roblox no lee imagenes de una carpeta. Hay que subir `assets/carteles/cartel_1.png` y `cartel_2.png` a Roblox y poner sus ID en `Config.Posters.Images`. Sin ID, en Studio se ve una copia de 16 colores y en el juego publicado sale el lema en texto. Los logos (Kick, TikTok, Twitch) y el usuario de la imagen pueden hacer que la moderacion la rechace: conviene tener una version sin ellos.
+
 **Siguiente paso:** publicar, jugar al menos 15 minutos con 20 o mas personas y copiar las lineas `[Informe]` (F9 > Log > Server). Objetivo: que cada francotirador dure de 1 a 3 minutos y que los dos roles ganen puntos parecidos. Si domina, tocar en este orden: `FireRate`, coberturas del tramo medio, recarga.
 
 **A vigilar en esa partida:**
 - Una cadena de minas puede ser larga: los escombros tambien activan minas (`Mine.TriggerDebris`). En las pruebas, una mina llego a detonar 5.
-- El decorado nuevo subio la escena a unas 1 200 piezas y 61 000 triangulos (antes 430 y 25 000). Va a 60 fps en PC y en el simulador. Si un movil real sufre: `Look.Scenery.Enabled` o `CoverLook.Enabled` a `false`.
+- El mapa grande subio la escena a unas 3 800 piezas y hasta 132 000 triangulos (antes 1 200 y 61 000). Va a 60 fps en PC y en el simulador. Si un movil real sufre: `Prison.Enabled`, `Look.Scenery.Enabled` o `CoverLook.Enabled` a `false`.
+- La carrera es un 60 % mas larga: unos 50 s sin parar (antes 31) y mas puntos por avanzar (7 tramos de 100 studs; antes 4). Ver si el equilibrio con el francotirador aguanta.
 
 **Ideas pendientes (no aprobadas):**
 - Aviso "RECARGANDO" para los corredores.
@@ -97,7 +101,7 @@ Tambien falta:
 ## 4. Como probar
 
 - Abrir `build/Francotirador.rbxlx` en Roblox Studio y pulsar Play.
-- Recorrido normal: correr 500 studs, subir a la torre y pisar la plataforma.
+- Recorrido normal: correr 800 studs, subir a la torre y pisar la plataforma.
 - Probar el rifle sin recorrer la pista: `Config.Weapon.Testing.GiveOnSpawn = true`; volver a `false` al terminar.
 - Varios jugadores (puntos, relevo): modo Server & Clients.
 - Movil: menu Test > Device Simulator, elegir dispositivo y Play. Caminar con el joystick dibujado: pulsar teclas cambia a modo teclado.
@@ -141,6 +145,8 @@ Todo en `src/ReplicatedStorage/Config.luau`.
 | `Restore` | `Delay` (30 s), `Interval` (pausa entre dos), `Retry` (sitio ocupado) |
 | `Mine` | `FuseTime`, `LethalRadius`, `BlastRadius`, `CoverDamageScale`; `Push`, `Chain` y `Hole` se apagan con `Enabled=false`; `Explosion`, `Shake`, `Crater` y `Sound` son solo aspecto |
 | `Look` | Luz, cielo, niebla, color y ruinas (`Look.Scenery`) |
+| `Prison` | Muros, torres de vigilancia, porticos, farolas y detalles del suelo |
+| `Posters` | Carteles: ID de las imagenes, tamano, sitio y focos |
 | `CoverLook` | Detalle de las coberturas en cada cliente |
 | `Vhs` | Niveles y fuerza del efecto; `CleanBelowFov` quita el ruido con zoom |
 | `Mobile` | `AimSensitivity`, `EffectsScale`, `TabletScale` |
@@ -160,6 +166,7 @@ Todo en `src/ReplicatedStorage/Config.luau`.
 | `BuildMapOnStart` | Construye el mapa al arrancar y pone la luz |
 | `MapBuilder` | Pista, torre, tableros, coberturas y su restauracion |
 | `Scenery` | Luz, niebla y ruinas; nada de esto choca ni frena balas |
+| `Prison` | Carteles, focos, muros, torres y detalles; lo llama `Scenery` |
 | `RoleService` | Quien es el francotirador, relevo e inactividad |
 | `WeaponService` | Rifle, disparos, dano, laser, sonido y limite de la torre |
 | `CoverDestructionService` | Dano por celdas, apoyo, derrumbe y escombros |
@@ -177,6 +184,7 @@ Todo en `src/ReplicatedStorage/Config.luau`.
 |---|---|
 | `SniperClient` | Apuntado, mira, HUD, recarga y peticiones de disparo |
 | `CoverDestructionClient` | Astillas y polvo |
+| `PrisonClient` | Imagen de los carteles y movimiento de los reflectores |
 | `CoverLookClient` | Detalle de coberturas, grietas, piezas sueltas y agujeros |
 | `CoverGrabClient` | Arrastre |
 | `ExplosionClient` | Explosiones, crateres, parpadeo, sacudida y empuje propio |
@@ -243,7 +251,7 @@ Solo QUEUE-001 no depende de nada. Los demas leen `Config`, asi que hay que copi
 ### QUEUE-001 - Cola de reaparicion
 - **Proposito:** devolver objetos destruidos pasado un tiempo, uno a uno y en orden de llegada.
 - **Ruta:** `src/ServerScriptService/RestoreQueue.luau`. **Dependencias:** ninguna.
-- **Configuracion:** `RestoreQueue.new({ Interval = 0.2, Retry = 1 })`, en segundos.
+- **Configuracion:** `RestoreQueue.new({ Interval = 0.1, Retry = 1 })`, en segundos.
 - **API:** `schedule(clave, espera, funcion)` devuelve `false` si la clave ya estaba; `cancel(clave)`, `count()`, `destroy()`. La funcion devuelve `false` si el sitio esta ocupado y se reintenta.
 - **Seguridad:** solo servidor. Una clave no se puede repetir ni reiniciar su tiempo. Un error en un objeto no para a los demas.
 - **Rendimiento:** una revision cada 0.1 s y un objeto restaurado cada vez. Probada con 63 pendientes.
@@ -315,7 +323,7 @@ Solo QUEUE-001 no depende de nada. Los demas leen `Config`, asi que hay que copi
 - **Seguridad:** el cliente no puede activar minas. Su empuje lo aplica el propio cliente: un tramposo podria evitarlo, pero no el dano.
 - **Rendimiento:** un evento por explosion; los efectos los dibuja cada cliente.
 - **Compatibilidad:** efectos a la mitad en movil.
-- **Pruebas:** 24 minas a la vez, una onda cada una y ninguna repetida (v0.34.0); 90 s de explosiones seguidas con piezas estables (v0.28.0).
+- **Pruebas:** 41 minas a la vez, una onda cada una y ninguna repetida (v0.36.0); 90 s de explosiones seguidas con piezas estables (v0.28.0).
 - **Limitaciones:** la colocacion supone una pista recta; es el sistema mas acoplado.
 - **Como adaptarlo:** cambiar la colocacion y quitar las llamadas a puntos y a coberturas.
 
@@ -365,6 +373,13 @@ Solo QUEUE-001 no depende de nada. Los demas leen `Config`, asi que hay que copi
 ## 11. Historial de versiones
 
 Para volver a una version: `git log` y despues `git checkout <commit>`. La `v0.30.0` tiene ademas una etiqueta.
+
+### v0.36.0 - 2026-12-19 - Prision, carteles y mapa grande
+- **Cambios:** pista de 800 x 84 studs (antes 500 x 60), 107 coberturas (antes 39) y 41 minas (antes 24); sacos, contenedores y columnas; carteles gigantes con focos desde abajo; muros, torres, porticos, jaulas, farolas y detalles del suelo. Miras con mas alcance (480 / 830 / 1250) para llegar a la salida. La cola de reaparicion va al doble de ritmo (0.1 s).
+- **Por que:** pedido del dueno. La cola se acelero porque con 148 objetos la ultima cobertura tardaba alrededor de un minuto en volver.
+- **Archivos:** nuevos `Prison`, `PrisonClient`, `tools/carteles.ps1` y `assets/carteles/`; `Config`, `MapBuilder`, `Scenery`, `CoverLookClient`, `tools/`, `default.project.json`.
+- **Pruebas:** 0 coberturas solapadas y 0 piezas de decorado solidas; tipos nuevos se rompen sin quedar flotando; 41 minas = 41 ondas; todo destruido vuelve en 47 s sin duplicados; impactos de 117 a 874 studs con la 12x. PC a 60 fps, con un tiron de 139 ms al destruir todo el mapa a la vez. Galaxy S22 Ultra simulado: 60 fps, peor tiron 97 ms con todas las minas a la vez.
+- **Pendiente:** subir las imagenes a Roblox; equilibrio con personas reales; movil real.
 
 ### v0.35.0 - 2026-12-17 - Biblioteca y documento unico
 - **Cambios:** fichas de 10 sistemas y una idea; todos los `.md` reunidos en este README; aviso del efecto VHS en las instrucciones.

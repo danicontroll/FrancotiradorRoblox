@@ -16,6 +16,9 @@
       "RestoreQueue": {
         "$path": "src/ServerScriptService/RestoreQueue.luau"
       },
+      "Prison": {
+        "$path": "src/ServerScriptService/Prison.luau"
+      },
       "Scenery": {
         "$path": "src/ServerScriptService/Scenery.luau"
       },
@@ -83,6 +86,9 @@
         },
         "CoverLookClient": {
           "$path": "src/StarterPlayer/StarterPlayerScripts/CoverLookClient.client.luau"
+        },
+        "PrisonClient": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/PrisonClient.client.luau"
         },
         "VhsClient": {
           "$path": "src/StarterPlayer/StarterPlayerScripts/VhsClient.client.luau"

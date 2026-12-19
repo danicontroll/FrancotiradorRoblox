@@ -286,6 +286,19 @@ local function createCover(parent, kind, x, z, rotationY, config)
 			end
 		end
 		return models
+	elseif kind == "Sandbags" or kind == "Container" or kind == "Column" then
+		local shapes = {
+			Sandbags = { "Sacos", CFrame.new(x, 2.6, z), Vector3.new(9, 5.2, 3) },
+			Container = { "Contenedor", CFrame.new(x, 3.75, z) * CFrame.Angles(0, rotationY, 0), Vector3.new(14, 7.5, 7) },
+			Column = { "Columna", CFrame.new(x, 4.5, z) * CFrame.Angles(0, 0, math.rad(90)), Vector3.new(9, 4.6, 4.6) },
+		}
+		local name, cframe, size = table.unpack(shapes[kind])
+		local model, settings = newCoverModel(parent, name, kind, config)
+		if not model then
+			return {}
+		end
+		buildCellGrid(model, settings, kind, cframe, size)
+		return { model }
 	end
 	return {}
 end
@@ -309,13 +322,33 @@ local function buildCovers(root, config)
 			local count = math.min(rng(section.MinCovers, section.MaxCovers), #available)
 
 			for _ = 1, count do
+				if #available == 0 then
+					break
+				end
 				local index = rng(1, #available)
 				local laneX = table.remove(available, index)
 
 				local kind = section.CoverTypes[rng(1, #section.CoverTypes)]
+				-- El contenedor ocupa tambien los carriles de al lado: sin
+				-- los dos libres se pone una caja.
+				if kind == "Container" then
+					local near = {}
+					for _, other in ipairs(available) do
+						if math.abs(other - laneX) < 12 then
+							table.insert(near, other)
+						end
+					end
+					if #near < 2 then
+						kind = "Crate"
+					else
+						for _, other in ipairs(near) do
+							table.remove(available, table.find(available, other))
+						end
+					end
+				end
 				-- El muro bajo es el mas ancho: sin desvio lateral para no solaparse
 				local jitterX = laneX
-				if kind ~= "LowWall" then
+				if kind ~= "LowWall" and kind ~= "Sandbags" then
 					jitterX = laneX + rng(-1, 1)
 				end
 				local jitterZ = z + rng(-2, 2)
@@ -323,6 +356,8 @@ local function buildCovers(root, config)
 				local rotationY = 0
 				if kind == "Crate" then
 					rotationY = math.rad(rng(-20, 20))
+				elseif kind == "Container" then
+					rotationY = math.rad(rng(-6, 6))
 				end
 
 				local cover = createCover(folder, kind, jitterX, jitterZ, rotationY, config)
@@ -458,7 +493,7 @@ local function buildSniperPost(root, config)
 		end
 	end
 
-	-- Haz de luz: referencia visible desde la salida a 500 studs
+	-- Haz de luz: referencia visible desde la salida
 	local beacon = Instance.new("Part")
 	beacon.Name = "HazGuia"
 	beacon.Shape = Enum.PartType.Cylinder
@@ -843,6 +878,9 @@ function MapBuilder.tagExisting()
 			Caja = "Crate",
 			MuroBajo = "LowWall",
 			Barril = "Barrel",
+			Sacos = "Sandbags",
+			Contenedor = "Container",
+			Columna = "Column",
 		}
 
 		for _, item in ipairs(covers:GetChildren()) do

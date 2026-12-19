@@ -9,6 +9,8 @@
 
 local Lighting = game:GetService("Lighting")
 
+local Prison = require(script.Parent:WaitForChild("Prison"))
+
 local Scenery = {}
 
 local GHOST = { CanCollide = false, CanQuery = false, CanTouch = false }
@@ -115,16 +117,17 @@ end
 
 -- Arco en ruinas sobre la pista. Su parte baja queda por encima de la
 -- linea de tiro de la torre hasta la salida.
-local function buildArch(folder, look, z)
+local function buildArch(folder, look, z, edge)
+	local x = edge + 6
 	for _, side in ipairs({ -1, 1 }) do
 		local height = look.ArchHeight - look.AbyssY
 		block(folder, "PilarArco", Vector3.new(6, height, 7),
-			CFrame.new(side * 36, look.AbyssY + height / 2, z), look.StoneMaterial, look.StoneColor)
+			CFrame.new(side * x, look.AbyssY + height / 2, z), look.StoneMaterial, look.StoneColor)
 		block(folder, "ImpostaArco", Vector3.new(8, 2, 9),
-			CFrame.new(side * 36, look.ArchHeight, z), look.StoneMaterial, look.TrimColor)
+			CFrame.new(side * x, look.ArchHeight, z), look.StoneMaterial, look.TrimColor)
 		-- Los dos brazos no llegan a tocarse: el arco esta partido.
 		block(folder, "BrazoArco", Vector3.new(26, 4, 5),
-			CFrame.new(side * 24, look.ArchHeight + 8, z) * CFrame.Angles(0, 0, math.rad(-side * 32)),
+			CFrame.new(side * (x - 12), look.ArchHeight + 8, z) * CFrame.Angles(0, 0, math.rad(-side * 32)),
 			look.StoneMaterial, look.StoneColor)
 	end
 end
@@ -191,7 +194,7 @@ function Scenery.build(root, config)
 		end
 	end
 	for _, z in ipairs(look.ArchZ) do
-		buildArch(folder, look, z)
+		buildArch(folder, look, z, edge)
 	end
 
 	-- Antorchas alternadas a los dos lados, por fuera de la barandilla.
@@ -221,9 +224,11 @@ function Scenery.build(root, config)
 	for i = 1, look.FarTowers do
 		local far = if i % 2 == 0 then 1 else -1
 		buildFarTower(folder, look,
-			far * rng:NextNumber(120, 300), rng:NextNumber(-60, length + 260),
+			far * rng:NextNumber(160, 340), rng:NextNumber(-60, length + 260),
 			rng:NextNumber(18, 38), rng:NextNumber(110, 200), rng)
 	end
+
+	Prison.build(folder, config, block)
 end
 
 
