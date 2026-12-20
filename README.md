@@ -1,6 +1,6 @@
 # Francotirador (Roblox)
 
-Version actual: **v0.41.0** (2026-12-20). Este es el unico documento vivo del proyecto: contexto, guia, hoja de ruta, biblioteca de sistemas e historial.
+Version actual: **v0.42.0** (2026-12-20). Este es el unico documento vivo del proyecto: contexto, guia, hoja de ruta, biblioteca de sistemas e historial.
 
 Carrera de 800 studs contra un francotirador: los corredores avanzan cubriendose y quien lo toca se queda con su puesto. Pensado para mas de 20 personas por servidor.
 
@@ -224,6 +224,9 @@ Todo en `src/ReplicatedStorage/Config.luau`.
 | `TouchControls` | Con que se juega, botones tactiles, efectos rebajados, nombres de botones del mando y tamano de televisor |
 | `PadIcons` | Dibuja los botones de Xbox y PlayStation con sus colores |
 | `VoiceClient` | Voz del dictador al ganar puntos |
+| `ShieldClient` | Boton para comprar el escudo y cuenta atras |
+| `ShopService` (servidor) | Entrega lo comprado con Robux |
+| `ShieldService` (servidor) | Escudo comprado: tiempo, proteccion y rescate de caidas |
 
 ## 8. Problemas frecuentes
 
@@ -405,6 +408,14 @@ Solo QUEUE-001 no depende de nada. Los demas leen `Config`, asi que hay que copi
 ## 11. Historial de versiones
 
 Para volver a una version: `git log` y despues `git checkout <commit>`. La `v0.30.0` tiene ademas una etiqueta.
+
+### v0.42.0 - 2026-12-20 - Escudo con Robux
+- **Cambios:** en la salida hay un boton para comprar un escudo de 2 minutos (200 Robux; tecla B, cruceta abajo o tocar). Ni el rifle ni las minas hacen dano, y quien cae por un hueco vuelve al ultimo suelo firme. Para ser francotirador hay que cruzar y, si el puesto esta ocupado, tocar a quien lo tiene, como siempre.
+- **Por que:** pedido del dueno.
+- **Decision:** el tiempo solo corre con el personaje vivo y fuera del puesto; se conserva al morir o al volver al mismo servidor, y dos compras se suman. El precio lo fija el producto en Roblox (`Config.Shield.ProductId`).
+- **Archivos:** nuevos `ShieldService`, `ShopService` y `ShieldClient`; `Config.Shield`, `tools/`, `default.project.json`.
+- **Pruebas:** en Studio, caducidad, 3 minas, disparo con y sin escudo, caida, muerte y pausa en el puesto.
+- **Pendiente:** crear el producto en Roblox, poner su ID, probar la compra y publicar. Con ID 0 el boton no sale.
 
 ### v0.41.0 - 2026-12-20 - Carteles con el personaje de Roblox
 - **Cambios:** los carteles muestran al personaje de Roblox de danicontroll con uniforme, mano en el pecho, cabeza alta y lengua fuera, mas el lema y @danicontroll. Los logos de Kick, TikTok y Twitch pasan a ser estrellas. Focos mas suaves para que se lea el lema.

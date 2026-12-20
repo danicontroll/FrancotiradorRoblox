@@ -11,7 +11,7 @@
 
 local Config = {}
 
-Config.Version = "0.41.0"
+Config.Version = "0.42.0"
 
 
 ----------------------------------------------------------------------
@@ -1317,6 +1317,24 @@ Config.Mobile = {
 
 
 ----------------------------------------------------------------------
+-- ESCUDO DE PAGO
+----------------------------------------------------------------------
+-- Se compra en la salida con Robux. El precio real es el del producto en el
+-- panel de creador de Roblox; Price solo se ensena si no se puede leer.
+Config.Shield = {
+	ProductId = 0, -- producto de desarrollador; 0 = no esta a la venta
+	Price = 200,
+	Duration = 120, -- segundos; dos compras se suman
+	BuyDistance = 25, -- studs tras la salida en los que aun se ofrece
+	RescueDepth = 8, -- studs bajo el suelo: con escudo, un hueco no mata
+	Key = Enum.KeyCode.B,
+	Color = Color3.fromRGB(90, 180, 255),
+	WarnTime = 10, -- ultimos segundos, en otro color
+	WarnColor = Color3.fromRGB(255, 96, 84),
+}
+
+
+----------------------------------------------------------------------
 -- MANDO Y CONSOLA
 ----------------------------------------------------------------------
 Config.Gamepad = {
@@ -1332,6 +1350,7 @@ Config.Gamepad = {
 		Help = Enum.KeyCode.DPadUp,
 		Vhs = Enum.KeyCode.DPadLeft,
 		Music = Enum.KeyCode.DPadRight,
+		Shield = Enum.KeyCode.DPadDown,
 	},
 	-- Con la mira. 1 = la imagen gira en pantalla lo mismo que sin zoom.
 	AimSensitivity = 0.4,

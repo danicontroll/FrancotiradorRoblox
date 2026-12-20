@@ -49,6 +49,8 @@ $expected = @(
   @{ Name = "CoverDestructionService"; Class = "ModuleScript"; Path = "src\ServerScriptService\CoverDestructionService.luau" },
   @{ Name = "RoleService";             Class = "ModuleScript"; Path = "src\ServerScriptService\RoleService.luau" },
   @{ Name = "SpawnProtection";         Class = "ModuleScript"; Path = "src\ServerScriptService\SpawnProtection.luau" },
+  @{ Name = "ShieldService";           Class = "ModuleScript"; Path = "src\ServerScriptService\ShieldService.luau" },
+  @{ Name = "ShopService";             Class = "Script";       Path = "src\ServerScriptService\ShopService.server.luau" },
   @{ Name = "ScoreStore";              Class = "ModuleScript"; Path = "src\ServerScriptService\ScoreStore.luau" },
   @{ Name = "ScoreService";            Class = "ModuleScript"; Path = "src\ServerScriptService\ScoreService.luau" },
   @{ Name = "MatchStats";              Class = "ModuleScript"; Path = "src\ServerScriptService\MatchStats.luau" },
@@ -66,6 +68,7 @@ $expected = @(
   @{ Name = "PadIcons";                Class = "ModuleScript"; Path = "src\StarterPlayer\StarterPlayerScripts\PadIcons.luau" },
   @{ Name = "PosterArt";               Class = "ModuleScript"; Path = "src\StarterPlayer\StarterPlayerScripts\PosterArt.luau" },
   @{ Name = "VoiceClient";             Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\VoiceClient.client.luau" },
+  @{ Name = "ShieldClient";            Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\ShieldClient.client.luau" },
   @{ Name = "InstructionsClient";      Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\InstructionsClient.client.luau" }
 )
 

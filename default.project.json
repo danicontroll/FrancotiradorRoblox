@@ -34,6 +34,12 @@
       "RoleService": {
         "$path": "src/ServerScriptService/RoleService.luau"
       },
+      "ShieldService": {
+        "$path": "src/ServerScriptService/ShieldService.luau"
+      },
+      "ShopService": {
+        "$path": "src/ServerScriptService/ShopService.server.luau"
+      },
       "SpawnProtection": {
         "$path": "src/ServerScriptService/SpawnProtection.luau"
       },
@@ -89,6 +95,9 @@
         },
         "PadIcons": {
           "$path": "src/StarterPlayer/StarterPlayerScripts/PadIcons.luau"
+        },
+        "ShieldClient": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/ShieldClient.client.luau"
         },
         "VoiceClient": {
           "$path": "src/StarterPlayer/StarterPlayerScripts/VoiceClient.client.luau"

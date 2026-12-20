@@ -26,6 +26,9 @@ $restoreSrc = Read-Src "src\ServerScriptService\RestoreQueue.luau"
 $destructSrc = Read-Src "src\ServerScriptService\CoverDestructionService.luau"
 $roleSrc   = Read-Src "src\ServerScriptService\RoleService.luau"
 $protectSrc = Read-Src "src\ServerScriptService\SpawnProtection.luau"
+$shieldSrc = Read-Src "src\ServerScriptService\ShieldService.luau"
+$shopSrc = Read-Src "src\ServerScriptService\ShopService.server.luau"
+$shieldClientSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\ShieldClient.client.luau"
 $storeSrc  = Read-Src "src\ServerScriptService\ScoreStore.luau"
 $scoreSrc  = Read-Src "src\ServerScriptService\ScoreService.luau"
 $statsSrc  = Read-Src "src\ServerScriptService\MatchStats.luau"
@@ -103,6 +106,8 @@ foreach ($pair in @(
     @("ModuleScript", "CoverDestructionService", $destructSrc),
     @("ModuleScript", "RoleService", $roleSrc),
     @("ModuleScript", "SpawnProtection", $protectSrc),
+    @("ModuleScript", "ShieldService", $shieldSrc),
+    @("Script", "ShopService", $shopSrc),
     @("ModuleScript", "ScoreStore", $storeSrc),
     @("ModuleScript", "ScoreService", $scoreSrc),
     @("ModuleScript", "MatchStats", $statsSrc),
@@ -132,6 +137,7 @@ foreach ($pair in @(
     @("ModuleScript", "PadIcons", $padIconsSrc),
     @("ModuleScript", "PosterArt", $posterArtSrc),
     @("LocalScript", "VoiceClient", $voiceSrc),
+    @("LocalScript", "ShieldClient", $shieldClientSrc),
     @("LocalScript", "InstructionsClient", $instructionsSrc),
     @("LocalScript", "CoverLookClient", $coverLookSrc),
     @("LocalScript", "VhsClient", $vhsSrc),
