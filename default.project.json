@@ -87,6 +87,9 @@
         "PadIcons": {
           "$path": "src/StarterPlayer/StarterPlayerScripts/PadIcons.luau"
         },
+        "VoiceClient": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/VoiceClient.client.luau"
+        },
         "InstructionsClient": {
           "$path": "src/StarterPlayer/StarterPlayerScripts/InstructionsClient.client.luau"
         },

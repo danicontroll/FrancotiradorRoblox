@@ -11,7 +11,7 @@
 
 local Config = {}
 
-Config.Version = "0.39.1"
+Config.Version = "0.40.0"
 
 
 ----------------------------------------------------------------------
@@ -1161,6 +1161,25 @@ Config.Audio = {
 		NewSniper = { Ids = { 9119661640 }, Volume = 0.3 },
 		Notice = { Ids = { 9113763639 }, Volume = 0.5 },
 		Click = { Ids = { 9119717529 }, Volume = 0.5 },
+	},
+
+	-- Voz del dictador al ganar puntos. La genera Roblox con su voz
+	-- masculina en espanol (101; la femenina es la 102).
+	Voice = {
+		Enabled = true,
+		Text = "¡Has ganado %d puntos!",
+		VoiceId = "101",
+		Pitch = -4, -- semitonos: mas bajo = mas grave (-12 a 12)
+		Speed = 0.9, -- 0.5 a 2
+		Volume = 1.6, -- 0 a 3
+		GatherTime = 0.3, -- segundos: los puntos que llegan juntos se suman
+		Pause = 0.3, -- entre dos frases
+		MaxDelay = 3, -- si tarda mas en generarse, no se dice
+		Preload = { 10, 100 },
+		-- Sonido de megafono en una plaza.
+		Equalizer = { LowGain = -4, MidGain = 5, HighGain = -8, MidRange = NumberRange.new(350, 3500) },
+		Distortion = { Level = 0.25 },
+		Reverb = { DecayTime = 1.8, EarlyDelayTime = 0.08, DryLevel = 0, WetLevel = -9 },
 	},
 
 	Music = {

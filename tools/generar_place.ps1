@@ -45,6 +45,7 @@ $explosionClientSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\Explosion
 
 $touchSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\TouchControls.luau"
 $padIconsSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\PadIcons.luau"
+$voiceSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\VoiceClient.client.luau"
 
 $scenerySrc = Read-Src "src\ServerScriptService\Scenery.luau"
 $coverLookSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\CoverLookClient.client.luau"
@@ -130,6 +131,7 @@ foreach ($pair in @(
     @("LocalScript", "ExplosionClient", $explosionClientSrc),
     @("ModuleScript", "TouchControls", $touchSrc),
     @("ModuleScript", "PadIcons", $padIconsSrc),
+    @("LocalScript", "VoiceClient", $voiceSrc),
     @("LocalScript", "InstructionsClient", $instructionsSrc),
     @("LocalScript", "CoverLookClient", $coverLookSrc),
     @("LocalScript", "VhsClient", $vhsSrc),

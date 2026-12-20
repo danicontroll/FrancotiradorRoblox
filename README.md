@@ -1,6 +1,6 @@
 # Francotirador (Roblox)
 
-Version actual: **v0.39.1** (2026-12-20). Este es el unico documento vivo del proyecto: contexto, guia, hoja de ruta, biblioteca de sistemas e historial.
+Version actual: **v0.40.0** (2026-12-20). Este es el unico documento vivo del proyecto: contexto, guia, hoja de ruta, biblioteca de sistemas e historial.
 
 Carrera de 800 studs contra un francotirador: los corredores avanzan cubriendose y quien lo toca se queda con su puesto. Pensado para mas de 20 personas por servidor.
 
@@ -222,6 +222,7 @@ Todo en `src/ReplicatedStorage/Config.luau`.
 | `InstructionsClient` | Instrucciones |
 | `TouchControls` | Con que se juega, botones tactiles, efectos rebajados, nombres de botones del mando y tamano de televisor |
 | `PadIcons` | Dibuja los botones de Xbox y PlayStation con sus colores |
+| `VoiceClient` | Voz del dictador al ganar puntos |
 
 ## 8. Problemas frecuentes
 
@@ -403,6 +404,14 @@ Solo QUEUE-001 no depende de nada. Los demas leen `Config`, asi que hay que copi
 ## 11. Historial de versiones
 
 Para volver a una version: `git log` y despues `git checkout <commit>`. La `v0.30.0` tiene ademas una etiqueta.
+
+### v0.40.0 - 2026-12-20 - Voz del dictador
+- **Cambios:** al ganar puntos, una voz grave de megafono dice "Has ganado 10 puntos" (o la cantidad que sea). Solo la oye quien los gana. Los puntos que llegan juntos se suman en una frase.
+- **Por que:** pedido del dueno.
+- **Decision:** la voz la genera Roblox (`AudioTextToSpeech`, voz 101), sin subir audios. Limite de Roblox: 1 + 6 por jugador frases nuevas al minuto; cada cantidad se genera una vez por jugador y se guarda. Si falla, queda el sonido de puntos.
+- **Archivos:** nuevo `VoiceClient`; `Config` (`Audio.Voice`), `tools/`, `default.project.json`.
+- **Pruebas:** en Studio con avisos de 10, 100, 25 + 15 y seguidos: frases generadas, con sonido y sin pisarse.
+- **Pendiente:** ajustar el tono de oido (`Pitch`, `Speed`, `Volume`).
 
 ### v0.39.1 - 2026-12-20 - Botones del mando dibujados en las instrucciones
 - **Cambios:** las instrucciones muestran los botones del mando conectado con sus colores: letras de Xbox o simbolos de PlayStation, gatillos, palancas y cruceta. Se dibujan con marcos de interfaz: no hay que subir imagenes.
