@@ -42,10 +42,12 @@ local PLAYSTATION = {
 	ButtonA = "Cruz", ButtonB = "Círculo", ButtonX = "Cuadrado", ButtonY = "Triángulo",
 	ButtonL1 = "L1", ButtonR1 = "R1", ButtonL2 = "L2", ButtonR2 = "R2",
 }
+function TouchControls.isPlayStation()
+	return UserInputService:GetStringForKeyCode(Enum.KeyCode.ButtonA) == "ButtonCross"
+end
+
 function TouchControls.keyName(keyCode)
-	local isPlayStation =
-		UserInputService:GetStringForKeyCode(Enum.KeyCode.ButtonA) == "ButtonCross"
-	local names = if isPlayStation then PLAYSTATION else XBOX
+	local names = if TouchControls.isPlayStation() then PLAYSTATION else XBOX
 	return names[keyCode.Name] or keyCode.Name
 end
 

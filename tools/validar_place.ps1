@@ -63,6 +63,7 @@ $expected = @(
   @{ Name = "ScoreboardClient";        Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\ScoreboardClient.client.luau" },
   @{ Name = "ExplosionClient";         Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\ExplosionClient.client.luau" },
   @{ Name = "TouchControls";           Class = "ModuleScript"; Path = "src\StarterPlayer\StarterPlayerScripts\TouchControls.luau" },
+  @{ Name = "PadIcons";                Class = "ModuleScript"; Path = "src\StarterPlayer\StarterPlayerScripts\PadIcons.luau" },
   @{ Name = "InstructionsClient";      Class = "LocalScript";  Path = "src\StarterPlayer\StarterPlayerScripts\InstructionsClient.client.luau" }
 )
 

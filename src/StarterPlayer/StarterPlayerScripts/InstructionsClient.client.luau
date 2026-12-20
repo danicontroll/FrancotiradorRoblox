@@ -24,6 +24,7 @@ if not settings.Enabled then
 end
 
 local TouchControls = require(script.Parent:WaitForChild("TouchControls"))
+local PadIcons = require(script.Parent:WaitForChild("PadIcons"))
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -194,24 +195,77 @@ helpButton.Parent = helpGui
 Style.pill(helpButton)
 
 
+-- Con mando, los controles se dibujan con los botones del que este conectado.
+local padRows = {}
+local drawnPad = nil
+
+local function refreshPad()
+	local pad = nil
+	if TouchControls.isGamepad() then
+		pad = if TouchControls.isPlayStation() then "PlayStation" else "Xbox"
+	end
+	if pad == drawnPad then
+		return
+	end
+	drawnPad = pad
+	for _, item in ipairs(padRows) do
+		item:Destroy()
+	end
+	table.clear(padRows)
+	if not pad then
+		return
+	end
+
+	local keys = Config.Gamepad.Keys
+	local function cardRow(label, y, items)
+		table.insert(padRows, PadIcons.row(label.Parent, items, {
+			Position = UDim2.fromOffset(12, y), Size = UDim2.new(1, -24, 0, 26), Gap = 14,
+			IconSize = 24, TextSize = 13, Color = label.TextColor3, Font = Style.TITLE,
+		}))
+	end
+	cardRow(runnerControls, 128, {
+		{ keys = { Enum.KeyCode.Thumbstick1 }, text = "Moverte" },
+		{ keys = { keys.Accept }, text = "Saltar" },
+	})
+	cardRow(runnerControls, 158, {
+		{ keys = { keys.Grab }, text = "Coger o soltar una cobertura" },
+	})
+	cardRow(sniperControls, 128, {
+		{ keys = { Enum.KeyCode.Thumbstick2 }, text = "Apuntar" },
+		{ keys = { keys.Fire }, text = "Disparar" },
+	})
+	cardRow(sniperControls, 158, {
+		{ keys = { keys.ScopePrevious, keys.ScopeNext }, text = "Cambiar mira" },
+		{ keys = { keys.Reload }, text = "Recargar" },
+	})
+	table.insert(padRows, PadIcons.row(panel, {
+		{ keys = { keys.Help }, text = "Esta ayuda" },
+		{ keys = { keys.Vhs }, text = "Efecto de cinta" },
+		{ keys = { keys.Music }, text = "Música" },
+	}, {
+		Position = UDim2.fromOffset(18, 290), Size = UDim2.new(1, -36, 0, 20), Gap = 22,
+		Align = Enum.HorizontalAlignment.Center,
+		IconSize = 18, TextSize = 13, Color = GREY, Font = Style.BODY,
+	}))
+	-- Por encima del boton, que ya va sobre su estallido.
+	local accept = PadIcons.draw(playButton, keys.Accept, 28, playButton.ZIndex + 1)
+	accept.AnchorPoint = Vector2.new(1, 0.5)
+	accept.Position = UDim2.new(1, -24, 0.5, 0)
+	table.insert(padRows, accept)
+end
+
 local function refreshControls()
+	refreshPad()
 	if TouchControls.isTouch() then
 		playButton.Text = "¡A JUGAR!"
 		runnerControls.Text = "Joystick: moverte  ·  Flecha: saltar\nAGARRAR: llevarte una cobertura"
 		sniperControls.Text = "Desliza el dedo: apuntar\nBotones: DISPARAR, MIRA y RECARGAR"
 		vhsText.Text = "¿Te molesta el efecto de cinta? Quítalo con el botón VHS"
 	elseif TouchControls.isGamepad() then
-		local keys, name = Config.Gamepad.Keys, TouchControls.keyName
-		playButton.Text = "¡A JUGAR!  (" .. name(keys.Accept) .. ")"
-		runnerControls.Text = string.format(
-			"Palanca izq.: moverte  ·  %s: saltar\n%s: coger o soltar una cobertura",
-			name(keys.Accept), name(keys.Grab)
-		)
-		sniperControls.Text = string.format(
-			"Palanca der.: apuntar  ·  %s: disparar\n%s / %s: cambiar mira  ·  %s: recargar",
-			name(keys.Fire), name(keys.ScopePrevious), name(keys.ScopeNext), name(keys.Reload)
-		)
-		vhsText.Text = "Cruceta:  arriba, esta ayuda  ·  izquierda, efecto de cinta  ·  derecha, música"
+		playButton.Text = "¡A JUGAR!"
+		runnerControls.Text = ""
+		sniperControls.Text = ""
+		vhsText.Text = ""
 	else
 		playButton.Text = "¡A JUGAR!  (Intro)"
 		runnerControls.Text = "WASD: moverte  ·  Espacio: saltar\nMantén E: arrastrar una cobertura"
@@ -272,6 +326,7 @@ local function open()
 		local origin = getPosition()
 		while token == openToken do
 			task.wait(0.2)
+			refreshPad() -- el mando puede identificarse despues de abrir
 			local position = getPosition()
 			origin = origin or position
 			if os.clock() - startedAt > settings.MaxTime

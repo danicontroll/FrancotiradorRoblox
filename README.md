@@ -1,6 +1,6 @@
 # Francotirador (Roblox)
 
-Version actual: **v0.39.0** (2026-12-20). Este es el unico documento vivo del proyecto: contexto, guia, hoja de ruta, biblioteca de sistemas e historial.
+Version actual: **v0.39.1** (2026-12-20). Este es el unico documento vivo del proyecto: contexto, guia, hoja de ruta, biblioteca de sistemas e historial.
 
 Carrera de 800 studs contra un francotirador: los corredores avanzan cubriendose y quien lo toca se queda con su puesto. Pensado para mas de 20 personas por servidor.
 
@@ -220,7 +220,8 @@ Todo en `src/ReplicatedStorage/Config.luau`.
 | `SoundClient` | Todos los sonidos salvo disparo y explosion, ambiente y musica |
 | `ScoreClient`, `ScoreboardClient` | Puntos en pantalla y tableros |
 | `InstructionsClient` | Instrucciones |
-| `TouchControls` | Botones tactiles y efectos rebajados |
+| `TouchControls` | Con que se juega, botones tactiles, efectos rebajados, nombres de botones del mando y tamano de televisor |
+| `PadIcons` | Dibuja los botones de Xbox y PlayStation con sus colores |
 
 ## 8. Problemas frecuentes
 
@@ -402,6 +403,13 @@ Solo QUEUE-001 no depende de nada. Los demas leen `Config`, asi que hay que copi
 ## 11. Historial de versiones
 
 Para volver a una version: `git log` y despues `git checkout <commit>`. La `v0.30.0` tiene ademas una etiqueta.
+
+### v0.39.1 - 2026-12-20 - Botones del mando dibujados en las instrucciones
+- **Cambios:** las instrucciones muestran los botones del mando conectado con sus colores: letras de Xbox o simbolos de PlayStation, gatillos, palancas y cruceta. Se dibujan con marcos de interfaz: no hay que subir imagenes.
+- **Por que:** pedido del dueno.
+- **Archivos:** nuevo `PadIcons`; `InstructionsClient`, `TouchControls`, `Config` (version), `tools/`, `default.project.json`.
+- **Pruebas:** panel con teclado, con mando generico y con PS5 (mando virtual).
+- **Pendiente:** los avisos durante la partida siguen nombrando el boton con texto.
 
 ### v0.39.0 - 2026-12-20 - Mando y consola
 - **Cambios:** todo se maneja con mando; textos segun el mando (Xbox o PlayStation); tamano y margenes de televisor; al apuntar con palanca la mira va a la mitad de velocidad sobre un corredor a la vista. No apunta sola y no frena si el corredor esta a cubierto, para no delatarlo.

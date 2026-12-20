@@ -84,6 +84,9 @@
         "TouchControls": {
           "$path": "src/StarterPlayer/StarterPlayerScripts/TouchControls.luau"
         },
+        "PadIcons": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/PadIcons.luau"
+        },
         "InstructionsClient": {
           "$path": "src/StarterPlayer/StarterPlayerScripts/InstructionsClient.client.luau"
         },
