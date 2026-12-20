@@ -152,11 +152,6 @@ local currentTool = nil
 local currentScope = weapon.DefaultScope
 local reloadEndsAt = 0
 local defaultFov = 70
--- Animacion de recarga en curso y si hay que devolver la mira al terminar.
-local activeReloadAnim = nil
-local reloadResumeAim = false
--- Para no repetir el diagnostico de articulaciones en cada recarga.
-local bodyDiagnosticShown = false
 
 local state = {
 	ammo = combat.MagazineSize,
@@ -615,9 +610,7 @@ local function updateScopeAmmo()
 	local magazine = state.magazine or combat.MagazineSize
 
 	if state.reloading then
-		local remaining = math.max(0, reloadEndsAt - os.clock())
-		scopeAmmoLabel.Text = string.format("RECARGANDO  %.1f s", remaining)
-		scopeAmmoLabel.TextColor3 = Color3.fromRGB(255, 190, 80)
+		scopeAmmoLabel.Text = "" -- el tiempo lo ensena ReloadClient
 	else
 		scopeAmmoLabel.Text = string.format("%d / %d", ammo, magazine)
 		scopeAmmoLabel.TextColor3 = ammo == 0 and Color3.fromRGB(255, 90, 90) or RETICLE_COLOR
@@ -852,421 +845,6 @@ local function setAim(on, force)
 		controlsLabel.Visible = equipped and not TouchControls.isTouch()
 		hideToolParts(false)
 	end
-end
-
-
-----------------------------------------------------------------------
--- Animacion de recarga (solo cliente)
-----------------------------------------------------------------------
--- No usa una animacion subida a Roblox: mueve el agarre del rifle con una
--- curva suave y separa una copia local del cargador. Asi funciona en
--- cualquier place sin depender de IDs de animacion ni de permisos.
-local function smoothstep(edge0, edge1, value)
-	if edge1 <= edge0 then
-		return value >= edge1 and 1 or 0
-	end
-	local t = math.clamp((value - edge0) / (edge1 - edge0), 0, 1)
-	return t * t * (3 - 2 * t)
-end
-
-local function findGripWeld(tool)
-	local roots = { tool }
-	if tool.Parent then
-		table.insert(roots, tool.Parent)
-	end
-	for _, root in ipairs(roots) do
-		for _, item in ipairs(root:GetDescendants()) do
-			if (item:IsA("Weld") or item:IsA("Motor6D")) and item.Name == "RightGrip" then
-				return item
-			end
-		end
-	end
-	return nil
-end
-
--- Normaliza nombres para comparar: minusculas y sin espacios.
-local function normName(name)
-	return string.lower(name or ""):gsub("%s+", "")
-end
-
--- Busca una articulacion por nombre de motor o por el nombre de la parte
--- que mueve. Asi cubre R15 ("RightShoulder"), R6 ("Right Shoulder") y
--- rigs con nombres algo distintos. motorNames y partNames son listas.
-local function findMotor(character, motorNames, partNames)
-	local wantedMotor = {}
-	for _, name in ipairs(motorNames or {}) do
-		wantedMotor[normName(name)] = true
-	end
-	local wantedPart = {}
-	for _, name in ipairs(partNames or {}) do
-		wantedPart[normName(name)] = true
-	end
-
-	local partMatch = nil
-	for _, item in ipairs(character:GetDescendants()) do
-		if item:IsA("Motor6D") or item:IsA("Motor") then
-			if wantedMotor[normName(item.Name)] then
-				return item
-			end
-			if not partMatch and item.Part1 and wantedPart[normName(item.Part1.Name)] then
-				partMatch = item
-			end
-		end
-	end
-	return partMatch
-end
-
--- Aplica una rotacion expresada en el espacio del personaje (no del
--- hueso) alrededor de la articulacion. Asi los angulos son predecibles
--- aunque R15 y R6 orienten los brazos de forma distinta.
---
--- Importante: el Animator escribe en Motor6D.Transform y, en las
--- articulaciones animadas (idle, caminar), ignora los cambios en C0.
--- Por eso se fija Transform desde cero en cada frame (no se acumula)
--- usando la pose base guardada. Debe llamarse desde PreSimulation.
-local function applyMotorAngles(entry, degrees, rootCFrame)
-	if not entry or not entry.motor or not entry.motor.Parent or not entry.motor.Part0 then
-		return
-	end
-	local motor = entry.motor
-	local qRoot = CFrame.Angles(
-		math.rad(degrees.X),
-		math.rad(degrees.Y),
-		math.rad(degrees.Z)
-	)
-
-	if motor:IsA("Motor6D") then
-		-- Marco local en el que vive Transform: Part0.CFrame * C0.
-		local base = motor.Part0.CFrame * motor.C0
-		local toLocal = base.Rotation:Inverse() * rootCFrame.Rotation
-		local qLocal = toLocal * qRoot * toLocal:Inverse()
-		local pivot = entry.baseTransform and entry.baseTransform.Position or Vector3.zero
-		-- Se reconstruye desde la pose base cada frame; nunca se multiplica
-		-- sobre el Transform actual para que no se acumule la rotacion.
-		motor.Transform = CFrame.new(pivot) * qLocal * CFrame.new(-pivot)
-	else
-		-- Rig R6 antiguo: el motor no tiene Transform, se usa C0.
-		local base = motor.Part0.CFrame * entry.baseC0
-		local toLocal = base.Rotation:Inverse() * rootCFrame.Rotation
-		local qLocal = toLocal * qRoot * toLocal:Inverse()
-		motor.C0 = entry.baseC0 * qLocal
-	end
-end
-
-local function clearReloadAnimation(applyResumeAim)
-	local anim = activeReloadAnim
-	activeReloadAnim = nil
-
-	if anim then
-		if anim.connection then
-			anim.connection:Disconnect()
-		end
-		if anim.gripWeld and anim.gripWeld.Parent then
-			anim.gripWeld.C0 = anim.baseC0
-		elseif anim.tool and anim.tool.Parent then
-			anim.tool.Grip = anim.baseGrip
-		end
-		if anim.magClone then
-			anim.magClone:Destroy()
-		end
-		if anim.magPart and anim.magPart.Parent then
-			anim.magPart.LocalTransparencyModifier = anim.magModifier
-		end
-		if anim.body then
-			for _, entry in ipairs(anim.body.motors) do
-				if entry.motor.Parent then
-					if entry.motor:IsA("Motor6D") then
-						entry.motor.Transform = entry.baseTransform
-					else
-						entry.motor.C0 = entry.baseC0
-					end
-				end
-			end
-		end
-	end
-
-	if applyResumeAim and reloadResumeAim and equipped then
-		setAim(true)
-	end
-	reloadResumeAim = false
-
-	-- Al terminar la recarga se restaura la visibilidad normal del rifle.
-	-- En puesto fijo el modelo se mantiene visible junto a su animacion.
-	if equipped and aiming then
-		hideToolParts(shouldHideRifleInScope())
-	end
-end
-
-local function startReloadAnimation()
-	clearReloadAnimation(false)
-
-	local settings = weapon.ReloadAnimation
-	if not settings or not settings.Enabled then
-		return
-	end
-
-	local tool = currentTool
-	if not tool or not equipped or not tool.Parent then
-		return
-	end
-	local handle = tool:FindFirstChild("Handle")
-	if not handle or not handle:IsA("BasePart") then
-		return
-	end
-
-	-- Con el puesto fijo la recarga NO saca de la mira: se mantiene el
-	-- overlay, el rifle y su animacion (modelo + cargador) visibles.
-	if settings.UnscopeOnReload and aiming and not scopeLocked then
-		reloadResumeAim = true
-		setAim(false)
-	end
-
-	local total = math.max(0.1, state.reloadTime or combat.ReloadTime)
-	local startAt = os.clock()
-	local endAt = reloadEndsAt > startAt and reloadEndsAt or (startAt + total)
-	local gripWeld = findGripWeld(tool)
-
-	-- Copia local del cargador: la original se oculta solo en este cliente
-	-- y la copia se mueve durante la recarga. No afecta al servidor ni a
-	-- los demas jugadores.
-	local magPart = settings.MagazinePart and tool:FindFirstChild(settings.MagazinePart) or nil
-	local magOffset = nil
-	local magClone = nil
-	local magModifier = 0
-	if magPart and magPart:IsA("BasePart") then
-		magOffset = handle.CFrame:ToObjectSpace(magPart.CFrame)
-		magModifier = magPart.LocalTransparencyModifier
-		magPart.LocalTransparencyModifier = 1
-
-		magClone = magPart:Clone()
-		for _, child in ipairs(magClone:GetChildren()) do
-			child:Destroy()
-		end
-		magClone.Name = "CargadorRecarga"
-		magClone.Anchored = true
-		magClone.CanCollide = false
-		magClone.CanQuery = false
-		magClone.CanTouch = false
-		magClone.CastShadow = false
-		magClone.LocalTransparencyModifier = 0
-		magClone.Transparency = 0
-		magClone.Parent = workspace
-	end
-
-	local anim = {
-		tool = tool,
-		gripWeld = gripWeld,
-		baseC0 = gripWeld and gripWeld.C0 or nil,
-		baseGrip = tool.Grip,
-		magPart = magPart,
-		magModifier = magModifier,
-		magClone = magClone,
-		magOffset = magOffset,
-		startAt = startAt,
-		endAt = endAt,
-	}
-
-	-- Articulaciones del personaje para que la recarga tambien se vea en
-	-- tercera persona. Se guardan las poses originales para restaurarlas.
-	local bodySettings = settings.Body
-	if bodySettings and bodySettings.Enabled then
-		local character = player.Character or tool.Parent
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if character and root and root:IsA("BasePart") then
-			local list = {}
-			local function capture(motorNames, partNames)
-				local motor = findMotor(character, motorNames, partNames)
-				if not motor then
-					return nil
-				end
-				local isMotor6D = motor:IsA("Motor6D")
-				local entry = {
-					motor = motor,
-					baseTransform = isMotor6D and motor.Transform or nil,
-					baseC0 = motor.C0,
-				}
-				table.insert(list, entry)
-				return entry
-			end
-
-			local body = {
-				root = root,
-				settings = bodySettings,
-				motors = list,
-				rightShoulder = capture(
-					{ "RightShoulder", "Right Shoulder" },
-					{ "RightUpperArm", "Right Arm" }
-				),
-				rightElbow = capture(
-					{ "RightElbow" },
-					{ "RightLowerArm" }
-				),
-				leftShoulder = capture(
-					{ "LeftShoulder", "Left Shoulder" },
-					{ "LeftUpperArm", "Left Arm" }
-				),
-				leftElbow = capture(
-					{ "LeftElbow" },
-					{ "LeftLowerArm" }
-				),
-				waist = capture(
-					{ "Waist" },
-					{ "UpperTorso", "Torso" }
-				),
-				neck = capture(
-					{ "Neck" },
-					{ "Head" }
-				),
-			}
-			if #list > 0 then
-				anim.body = body
-			end
-
-			-- Diagnostico una sola vez: confirma en Output que articulaciones
-			-- se encontraron (util si un rig usa nombres distintos).
-			if not bodyDiagnosticShown then
-				bodyDiagnosticShown = true
-				local found = {}
-				for _, entry in ipairs(list) do
-					table.insert(found, entry.motor.Name)
-				end
-				if #found > 0 then
-					print(string.format(
-						"[SniperClient] Recarga en 3a persona: articulaciones = %s",
-						table.concat(found, ", ")
-					))
-				else
-					local names = {}
-					for _, item in ipairs(character:GetDescendants()) do
-						if item:IsA("Motor6D") or item:IsA("Motor") then
-							table.insert(names, item.Name)
-						end
-					end
-					warn("[SniperClient] Sin articulaciones para la recarga. Motores del personaje: "
-						.. (#names > 0 and table.concat(names, ", ") or "ninguno"))
-				end
-			end
-		end
-	end
-
-	-- Se usa PreSimulation (no RenderStepped) porque es el ultimo evento
-	-- antes de que se apliquen los Motor6D.Transform a las partes y evita
-	-- que el Animator pise la pose del cuerpo.
-	anim.connection = RunService.PreSimulation:Connect(function()
-		if activeReloadAnim ~= anim then
-			if anim.connection then
-				anim.connection:Disconnect()
-			end
-			return
-		end
-
-		-- Si se desequipa, cambia el arma o termina la recarga, se limpia.
-		if not equipped or currentTool ~= tool or not tool.Parent or not state.reloading then
-			clearReloadAnimation(true)
-			return
-		end
-
-		local span = math.max(0.01, anim.endAt - anim.startAt)
-		local progress = math.clamp((os.clock() - anim.startAt) / span, 0, 1)
-
-		-- El arma baja al empezar y vuelve a subir al final. En medio se
-		-- mantiene inclinada mientras se cambia el cargador.
-		local down = smoothstep(0, settings.LowerEnd or 0.16, progress)
-		local up = smoothstep(settings.RaiseStart or 0.78, settings.RaiseEnd or 0.96, progress)
-		local pose = down * (1 - up)
-
-		-- Pequena vibracion al insertar el cargador.
-		local insertWindow = smoothstep(
-			(settings.MagInStart or 0.55) - 0.03,
-			settings.MagInStart or 0.55,
-			progress
-		) * (1 - smoothstep(settings.MagInEnd or 0.72, (settings.MagInEnd or 0.72) + 0.04, progress))
-		local shake = math.sin(progress * (settings.ShakeSpeed or 14) * math.pi * 2)
-			* (settings.ShakeIntensity or 0.035)
-			* insertWindow
-
-		local offset = (settings.Offset or Vector3.zero) * pose
-		local rotation = (settings.Rotation or Vector3.zero) * pose
-		local rotationCFrame = CFrame.Angles(
-			math.rad(rotation.X) + shake,
-			math.rad(rotation.Y) + shake * 0.5,
-			math.rad(rotation.Z) - shake
-		)
-		local poseCFrame = CFrame.new(offset.X + shake * 0.5, offset.Y, offset.Z) * rotationCFrame
-
-		if anim.gripWeld and anim.gripWeld.Parent then
-			anim.gripWeld.C0 = anim.baseC0 * poseCFrame
-		else
-			tool.Grip = anim.baseGrip * poseCFrame
-		end
-
-		if anim.magClone and anim.magOffset then
-			local out = smoothstep(settings.MagOutStart or 0.18, settings.MagOutEnd or 0.36, progress)
-			local back = smoothstep(settings.MagInStart or 0.55, settings.MagInEnd or 0.72, progress)
-			local drop = out * (1 - back)
-			local visible = progress >= (settings.MagOutStart or 0.18) - 0.01
-				and progress <= (settings.MagInEnd or 0.72) + 0.02
-			anim.magClone.Transparency = visible and 0 or 1
-			if visible then
-				local tilt = math.rad(drop * (settings.MagazineTilt or 18))
-				anim.magClone.CFrame = handle.CFrame
-					* anim.magOffset
-					* CFrame.new(0, -drop * (settings.MagazineDrop or 1.15), 0)
-					* CFrame.Angles(tilt * 0.3, 0, tilt)
-			end
-		end
-
-		-- Cuerpo en tercera persona: el brazo derecho acompana al rifle y
-		-- el izquierdo va al cargador y vuelve. Se aplica encima de la
-		-- animacion normal (idle/caminar), sin reemplazarla.
-		if anim.body then
-			local body = anim.body
-			local bodySettings = body.settings
-			local rootCFrame = body.root.CFrame
-			local reach = smoothstep(
-				bodySettings.LeftReachStart or 0.10,
-				bodySettings.LeftReachEnd or 0.38,
-				progress
-			) * (1 - smoothstep(
-				bodySettings.LeftReturnStart or 0.62,
-				bodySettings.LeftReturnEnd or 0.90,
-				progress
-			))
-
-			applyMotorAngles(
-				body.rightShoulder,
-				(bodySettings.RightShoulder or Vector3.zero) * pose,
-				rootCFrame
-			)
-			applyMotorAngles(
-				body.rightElbow,
-				(bodySettings.RightElbow or Vector3.zero) * pose,
-				rootCFrame
-			)
-			applyMotorAngles(
-				body.leftShoulder,
-				(bodySettings.LeftShoulder or Vector3.zero) * reach,
-				rootCFrame
-			)
-			applyMotorAngles(
-				body.leftElbow,
-				(bodySettings.LeftElbow or Vector3.zero) * reach,
-				rootCFrame
-			)
-			applyMotorAngles(
-				body.waist,
-				(bodySettings.Waist or Vector3.zero) * pose,
-				rootCFrame
-			)
-			applyMotorAngles(
-				body.neck,
-				(bodySettings.Neck or Vector3.zero) * pose,
-				rootCFrame
-			)
-		end
-	end)
-
-	activeReloadAnim = anim
 end
 
 
@@ -1659,17 +1237,11 @@ local function onEquipped(tool)
 		RequestStateEvent:FireServer()
 	end
 	updateHUD()
-	-- Si se vuelve a equipar en mitad de una recarga, la animacion se
-	-- reanuda con el tiempo que quede.
-	if state.reloading then
-		startReloadAnimation()
-	end
 	print("[SniperClient] Rifle equipado: apuntar y disparar activos.")
 end
 
 local function onUnequipped(tool)
 	removeTowerWalls()
-	clearReloadAnimation(false)
 	if aiming then
 		setAim(false, true)
 	end
@@ -1859,7 +1431,6 @@ end
 local function onCharacter(character)
 	removeTowerWalls()
 	setAim(false, true)
-	clearReloadAnimation(false)
 	equipped = false
 	currentTool = nil
 	aiming = false
@@ -1878,7 +1449,6 @@ local function onCharacter(character)
 	if humanoid then
 		humanoid.Died:Connect(function()
 			setAim(false, true)
-			clearReloadAnimation(false)
 		end)
 	end
 end
@@ -1918,9 +1488,6 @@ if StateEvent then
 		-- reenvia estado mientras sigue recargando, no se reinicia el reloj.
 		if state.reloading and not wasReloading then
 			reloadEndsAt = os.clock() + state.reloadTime
-			startReloadAnimation()
-		elseif not state.reloading and wasReloading then
-			clearReloadAnimation(true)
 		end
 
 		if typeof(newState.scope) == "number" then

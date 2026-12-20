@@ -209,6 +209,42 @@ local function buildMine(position, index)
 	light.Shadows = mineConfig.LightShadows
 	light.Parent = dome
 
+	-- Detalle. No cuenta para los disparos: el blanco sigue siendo el mismo.
+	local function detail(name, shape, size, offset, material, color)
+		makePart({
+			Name = name,
+			Shape = shape,
+			Size = size,
+			CFrame = CFrame.new(position) * offset,
+			Material = material,
+			Color = color,
+			CanQuery = false,
+			CastShadow = false,
+		}, model)
+	end
+	local disc, block = Enum.PartType.Cylinder, Enum.PartType.Block
+	local flat = CFrame.Angles(0, 0, math.rad(90))
+	detail("Escalon", disc, Vector3.new(0.28, 2.6, 2.6), CFrame.new(0, 0.59, 0) * flat,
+		Enum.Material.CorrodedMetal, mineConfig.ShellColor)
+	detail("Placa", disc, Vector3.new(0.14, 1.95, 1.95), CFrame.new(0, 0.8, 0) * flat,
+		Enum.Material.DiamondPlate, mineConfig.BaseColor)
+	detail("Tapa", disc, Vector3.new(0.18, 0.85, 0.85), CFrame.new(0, 2.2, 0) * flat,
+		mineConfig.BaseMaterial, mineConfig.BaseColor)
+	-- Cada mina queda girada distinto.
+	for side = 0, 2 do
+		local turn = CFrame.Angles(0, math.rad(side * 120 + index * 37), 0)
+		local claw = turn * CFrame.new(0, 0.42, -1.75) * CFrame.Angles(math.rad(-16), 0, 0)
+		detail("Garra", block, Vector3.new(0.75, 0.3, 1.35), claw, Enum.Material.Metal, mineConfig.ClawColor)
+		detail("Franja", block, Vector3.new(0.77, 0.32, 0.3), claw, Enum.Material.Metal, mineConfig.BaseColor)
+		-- Barrote de la jaula: del borde de la placa a la tapa.
+		detail("Barrote", block, Vector3.new(0.14, 1.64, 0.14),
+			turn * CFrame.new(0, 1.5, -0.73) * CFrame.Angles(math.rad(31), 0, 0),
+			mineConfig.BaseMaterial, mineConfig.BaseColor)
+		detail("Piloto", Enum.PartType.Ball, Vector3.one * 0.34,
+			turn * CFrame.Angles(0, math.rad(60), 0) * CFrame.new(0, 0.5, -1.5),
+			Enum.Material.Neon, mineConfig.DomeColor)
+	end
+
 	model.PrimaryPart = base
 	model.Parent = folder
 

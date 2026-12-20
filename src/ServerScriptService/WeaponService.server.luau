@@ -867,7 +867,16 @@ local function startReload(player)
 	state.reloadToken = token
 	sendState(player, state)
 
+	-- Etiqueta para que los demas clientes dibujen la recarga.
+	local tool = getEquippedTool(player.Character)
+	if tool then
+		CollectionService:AddTag(tool, weapon.ReloadTag)
+	end
+
 	task.delay(combat.ReloadTime, function()
+		if tool then
+			CollectionService:RemoveTag(tool, weapon.ReloadTag)
+		end
 		local current = states[player]
 		if not current or current.reloadToken ~= token or not current.reloading then
 			return

@@ -317,7 +317,10 @@ onEvent("WeaponState", function(state)
 	end
 	if state.reloading and not reloading then
 		local total = tonumber(state.reloadTime) or Config.Combat.ReloadTime
-		for _, part in ipairs({ { 0.12, cues.MagOut }, { 0.62, cues.MagIn }, { 0.9, cues.Bolt } }) do
+		local times = Config.Weapon.ReloadView.Times
+		for _, part in ipairs({
+			{ times.MagOut, cues.MagOut }, { times.MagIn, cues.MagIn }, { times.BoltUp, cues.Bolt },
+		}) do
 			task.delay(total * part[1], function()
 				if reloading then
 					play(part[2])

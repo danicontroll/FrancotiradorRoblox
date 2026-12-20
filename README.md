@@ -1,6 +1,6 @@
 # Francotirador (Roblox)
 
-Version actual: **v0.37.0** (2026-12-19). Este es el unico documento vivo del proyecto: contexto, guia, hoja de ruta, biblioteca de sistemas e historial.
+Version actual: **v0.38.0** (2026-12-20). Este es el unico documento vivo del proyecto: contexto, guia, hoja de ruta, biblioteca de sistemas e historial.
 
 Carrera de 800 studs contra un francotirador: los corredores avanzan cubriendose y quien lo toca se queda con su puesto. Pensado para mas de 20 personas por servidor.
 
@@ -26,11 +26,13 @@ Carrera de 800 studs contra un francotirador: los corredores avanzan cubriendose
 
 **Rifle**
 - 8 balas, recarga de 5 s, miras 4x/8x/12x con alcance distinto, laser visible para todos, sonido 3D.
+- La recarga se ve: el francotirador ve su rifle y sus manos cambiar el cargador y mover el cerrojo, por encima de la mira. Los demas ven al personaje bajar el rifle y recargar.
 - El apuntado con raton es continuo y la bala va al punto exacto del centro de la mira.
 
 **Coberturas y minas**
 - Cajas, muros, barriles, sacos, contenedores y columnas se rompen por celdas: impacto, grietas, piezas sueltas y derrumbe. Lo que se queda sin apoyo cae.
 - Se arrastran con E (boton AGARRAR en movil).
+- Minas con base metalica, garras amarillas, jaula y luz roja que pasa a amarilla con la mecha encendida.
 - Minas: mecha de 0.8 s (0.12 s si se les dispara), empuje, reaccion en cadena, y hueco en el suelo con dos explosiones en la misma zona. Una cobertura en medio reduce el dano un 70 %.
 - Coberturas destruidas y minas usadas vuelven a los 30 s, a su sitio original y en el orden en que cayeron. Si alguien ocupa el sitio, esperan. Si se destruye todo a la vez, la ultima tarda unos 47 s.
 
@@ -145,6 +147,7 @@ Todo en `src/ReplicatedStorage/Config.luau`.
 | `Weapon.Aim` | `MouseSensitivity` (sin mira), `ScopeSensitivity` (con mira), `Smoothing` (0 = sin suavizado; mas de 0.05 se siente pesado) |
 | `Weapon.Scopes` | Zoom y alcance de cada mira |
 | `Weapon.SniperLock` | Francotirador en mira y dentro de la torre. El limite sale de `Map.Sniper`: si cambia la plataforma, revisarlo |
+| `Weapon.ReloadView` | Animacion de recarga: momentos (`Times`, tambien marcan el sonido), colores del rifle y postura que ven los demas |
 | `Weapon.Laser`, `Weapon.Sound` | Laser visible para todos y sonido |
 | `Capture`, `Role` | `ClaimOnTouch`, `TouchDistance`, `ReliefGrace`, `GracePerPlayer`, `RepairInterval`, `AfkTimeout`, `AfkWarning` |
 | `Server.MaxPlayers` | Personas por servidor; el generador lo escribe en el place |
@@ -200,7 +203,8 @@ Todo en `src/ReplicatedStorage/Config.luau`.
 
 | Script | Funcion |
 |---|---|
-| `SniperClient` | Apuntado, mira, HUD, recarga y peticiones de disparo |
+| `SniperClient` | Apuntado, mira, HUD y peticiones de disparo |
+| `ReloadClient` | Animacion de recarga, en primera persona y vista por los demas |
 | `CoverDestructionClient` | Astillas y polvo |
 | `PrisonClient` | Imagen de los carteles y movimiento de los reflectores |
 | `CoverLookClient` | Detalle de coberturas, grietas, piezas sueltas y agujeros |
@@ -392,6 +396,13 @@ Solo QUEUE-001 no depende de nada. Los demas leen `Config`, asi que hay que copi
 ## 11. Historial de versiones
 
 Para volver a una version: `git log` y despues `git checkout <commit>`. La `v0.30.0` tiene ademas una etiqueta.
+
+### v0.38.0 - 2026-12-20 - Minas nuevas y recarga animada
+- **Cambios:** mina redisenada; recarga en primera persona encima de la mira, con sonido a tiempo; recarga visible para los demas.
+- **Por que:** pedido del dueno. Ya habia una animacion, pero no se veia: el francotirador siempre esta con zoom, y en los demas no se reproducia. Ademas buscaba `Motor6D`, y los avatares actuales usan `AnimationConstraint`. Se retiro y se rehizo en `ReloadClient`.
+- **Archivos:** nuevo `ReloadClient`; `Config`, `MineService`, `WeaponService`, `SniperClient`, `ExplosionClient`, `SoundClient`, `tools/`, `default.project.json`.
+- **Pruebas:** recarga a camara lenta y a tiempo real, en PC y Galaxy S22 Ultra simulado (60 fps, peor fotograma 21 ms); el personaje vuelve a su postura; dos minas disparadas a 216 y 323 studs explotan con su cadena; todo destruido vuelve en 46.8 s sin duplicados, a 60 fps con un tiron de 140 ms. El tamano, el alcance y el blanco de la mina no cambian.
+- **Pendiente:** la recarga vista por otros se probo con un muneco, no con un segundo jugador.
 
 ### v0.37.0 - 2026-12-19 - Sonido, musica, bordes y tipografia
 - **Cambios:** sonidos y pasos por material; musica segun la tension; limites invisibles y reja sobre la barandilla; rejas laterales; tipografia y botones nuevos en HUD, tableros y porticos.

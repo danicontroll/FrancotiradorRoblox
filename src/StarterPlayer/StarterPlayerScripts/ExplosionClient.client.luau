@@ -67,7 +67,8 @@ local function updateBlink(now)
 		local light = dome and dome:FindFirstChild("LuzRoja")
 		if light then
 			local interval = mineConfig.BlinkInterval
-			if model:GetAttribute("Fusing") then
+			local fusing = model:GetAttribute("Fusing")
+			if fusing then
 				interval = math.max(0.08, interval / math.max(1, mineConfig.FuseBlinkSpeed))
 			end
 			local phase = model:GetAttribute("BlinkPhase") or 0
@@ -77,6 +78,15 @@ local function updateBlink(now)
 				dome.Transparency = on
 					and mineConfig.DomeBrightTransparency
 					or mineConfig.DomeDimTransparency
+				-- Con la mecha encendida pasa de rojo a amarillo.
+				local color = if fusing then mineConfig.FuseColor else mineConfig.DomeColor
+				dome.Color = color
+				light.Color = color
+				for _, part in ipairs(model:GetChildren()) do
+					if part.Name == "Piloto" then -- alterna con la luz grande
+						part.Color = if on then mineConfig.BaseColor else color
+					end
+				end
 			end
 		end
 	end

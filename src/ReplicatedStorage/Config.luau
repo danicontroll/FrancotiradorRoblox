@@ -11,7 +11,7 @@
 
 local Config = {}
 
-Config.Version = "0.37.0"
+Config.Version = "0.38.0"
 
 
 ----------------------------------------------------------------------
@@ -469,7 +469,7 @@ Config.Weapon = {
 		Enabled = true,
 		ForceScope = true, -- el cliente no puede salir de la vista de mira
 		BlockUnscopeInput = true, -- ignora clic derecho / Q para desapuntar
-		KeepRifleVisible = true, -- el modelo y la recarga se ven en la mira
+		KeepRifleVisible = true, -- el modelo del rifle no se oculta al apuntar
 		-- Por defecto la mira ARRANCA hacia la pista, pero el jugador puede
 		-- mover el raton libremente. Pon LockAimToTrack = true para dejarla
 		-- congelada apuntando siempre al campo.
@@ -536,49 +536,51 @@ Config.Weapon = {
 		RollOffMode = Enum.RollOffMode.InverseTapered,
 	},
 
-	-- Animacion de recarga (solo cliente, no requiere assets subidos).
-	-- El rifle baja y se inclina, el cargador sale y vuelve a entrar, y el
-	-- HUD muestra una barra de progreso. Las fracciones son 0-1 dentro del
-	-- tiempo total de recarga (Combat.ReloadTime).
-	ReloadAnimation = {
+	-- Recarga (ReloadClient). Times: momentos de la recarga, de 0 a 1.
+	-- SoundClient usa los mismos para que sonido y gesto coincidan.
+	ReloadTag = "RifleRecargando",
+	ReloadView = {
 		Enabled = true,
-		-- Al recargar se sale de la mira para que se vea el arma; al
-		-- terminar se vuelve a la mira si el jugador estaba apuntando.
-		UnscopeOnReload = true,
-		LowerEnd = 0.16,
-		MagOutStart = 0.18,
-		MagOutEnd = 0.36,
-		MagInStart = 0.55,
-		MagInEnd = 0.72,
-		RaiseStart = 0.78,
-		RaiseEnd = 0.96,
-		-- Pose maxima respecto al agarre original: desplazamiento en studs
-		-- y rotacion en grados (X, Y, Z).
-		Offset = Vector3.new(0.12, -0.55, 0.35),
-		Rotation = Vector3.new(-20, 18, 45),
-		-- Vibracion breve al meter el cargador.
-		ShakeIntensity = 0.035,
-		ShakeSpeed = 14,
-		-- Pieza del rifle que se separa visualmente del arma.
-		MagazinePart = "Cargador",
-		MagazineDrop = 1.15,
-		MagazineTilt = 18,
-		-- Interaccion del cuerpo en tercera persona. Los angulos van en
-		-- grados y se aplican respecto al personaje (no al hueso): X inclina
-		-- adelante/atras, Y gira y Z abre/cierra el brazo. La mano izquierda
-		-- va al cargador y vuelve con LeftReach/LeftReturn.
+		FieldOfView = 46,
+		Shade = 0.45, -- cuanto se oscurece la mira detras del rifle
+		CaseSpeed = 14,
+		Times = {
+			Raised = 0.1, -- rifle a la vista
+			MagOut = 0.2, -- sale el cargador vacio
+			MagGone = 0.33,
+			MagBack = 0.42, -- entra el nuevo
+			MagIn = 0.6,
+			BoltUp = 0.77, -- cerrojo: levantar, atras y cerrar
+			BoltBack = 0.83,
+			BoltClose = 0.88,
+			Lower = 0.94,
+		},
+		Colors = {
+			Body = Color3.fromRGB(44, 47, 54),
+			Chassis = Color3.fromRGB(86, 92, 70),
+			Metal = Color3.fromRGB(78, 83, 94),
+			Steel = Color3.fromRGB(176, 182, 192),
+			Accent = Color3.fromRGB(88, 226, 20),
+			Lens = Color3.fromRGB(90, 190, 255),
+			Brass = Color3.fromRGB(226, 176, 70),
+			Copper = Color3.fromRGB(196, 108, 62),
+			Glove = Color3.fromRGB(40, 42, 48),
+			Sleeve = Color3.fromRGB(122, 30, 34),
+		},
+		-- Lo que ven los demas, en grados y studs.
 		Body = {
-			Enabled = true,
-			RightShoulder = Vector3.new(-8, 0, -6),
-			RightElbow = Vector3.new(10, 0, 0),
-			LeftShoulder = Vector3.new(52, 0, 34),
-			LeftElbow = Vector3.new(72, 0, 12),
-			Waist = Vector3.new(-5, 4, 0),
-			Neck = Vector3.new(-10, 0, 0),
-			LeftReachStart = 0.10,
-			LeftReachEnd = 0.38,
-			LeftReturnStart = 0.62,
-			LeftReturnEnd = 0.90,
+			GripOffset = Vector3.new(0.12, -0.55, 0.35),
+			GripTurn = Vector3.new(-20, 18, 45),
+			Arms = {
+				RightShoulder = Vector3.new(-8, 0, -6),
+				RightElbow = Vector3.new(10, 0, 0),
+				Waist = Vector3.new(-5, 4, 0),
+				Neck = Vector3.new(-10, 0, 0),
+			},
+			LeftArm = {
+				LeftShoulder = Vector3.new(52, 0, 34),
+				LeftElbow = Vector3.new(72, 0, 12),
+			},
 		},
 	},
 
@@ -737,7 +739,10 @@ Config.Mine = {
 	BaseMaterial = Enum.Material.Metal,
 	RimColor = Color3.fromRGB(255, 60, 45),
 	RimTransparency = 0.25,
+	ShellColor = Color3.fromRGB(88, 96, 62), -- segundo escalon
+	ClawColor = Color3.fromRGB(240, 184, 28), -- garras de aviso
 	DomeSize = 1.5,
+	FuseColor = Color3.fromRGB(255, 214, 90), -- luz con la mecha encendida
 	DomeColor = Color3.fromRGB(255, 45, 35),
 	DomeBrightTransparency = 0.05,
 	DomeDimTransparency = 0.55,

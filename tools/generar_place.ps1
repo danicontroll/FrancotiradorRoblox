@@ -54,6 +54,7 @@ $prisonClientSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\PrisonClient
 . (Join-Path $PSScriptRoot "carteles.ps1")
 
 $styleSrc = Read-Src "src\ReplicatedStorage\Style.luau"
+$reloadClientSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\ReloadClient.client.luau"
 $soundClientSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\SoundClient.client.luau"
 $instructionsSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\InstructionsClient.client.luau"
 
@@ -131,7 +132,8 @@ foreach ($pair in @(
     @("LocalScript", "CoverLookClient", $coverLookSrc),
     @("LocalScript", "VhsClient", $vhsSrc),
     @("LocalScript", "PrisonClient", $prisonClientSrc),
-    @("LocalScript", "SoundClient", $soundClientSrc)
+    @("LocalScript", "SoundClient", $soundClientSrc),
+    @("LocalScript", "ReloadClient", $reloadClientSrc)
 )) {
   $ref = New-Ref
   [void]$sb.AppendLine("      <Item class=""$($pair[0])"" referent=""$ref""><Properties><string name=""Name"">$(Esc $pair[1])</string><bool name=""Disabled"">false</bool><ProtectedString name=""Source"">$(CData $pair[2])</ProtectedString></Properties></Item>")
