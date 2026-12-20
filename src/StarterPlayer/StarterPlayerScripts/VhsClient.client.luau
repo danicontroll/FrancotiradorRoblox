@@ -131,11 +131,12 @@ bloom.Parent = Lighting
 local controls = newGui("VhsBoton", 19)
 -- Los mismos margenes que el boton "?" de las instrucciones, para ir al lado.
 controls.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+TouchControls.fitTv(controls)
 
 local button = Instance.new("TextButton")
 button.Name = "Vhs"
 button.AnchorPoint = Vector2.new(0, 1)
-button.Position = UDim2.new(0, 64, 0.5, -36)
+button.Position = UDim2.new(TouchControls.tvMargin(), 64, 0.5, -36)
 button.Size = UDim2.fromOffset(124, 36)
 button.TextSize = 12
 button.Parent = controls
@@ -164,7 +165,9 @@ end
 
 button.Activated:Connect(nextLevel)
 UserInputService.InputBegan:Connect(function(input, processed)
-	if not processed and input.KeyCode == Enum.KeyCode.V then
+	if not processed
+		and (input.KeyCode == Enum.KeyCode.V or input.KeyCode == Config.Gamepad.Keys.Vhs)
+	then
 		nextLevel()
 	end
 end)

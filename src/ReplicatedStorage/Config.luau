@@ -11,7 +11,7 @@
 
 local Config = {}
 
-Config.Version = "0.38.0"
+Config.Version = "0.39.0"
 
 
 ----------------------------------------------------------------------
@@ -1288,6 +1288,35 @@ Config.Mobile = {
 	GrabDistance = 8, -- a que distancia por delante se lleva la cobertura
 	GrabTurnStep = 25, -- grados que adelanta la cobertura al girar con ella
 	TabletScale = 1.5, -- tamano de los botones en pantallas grandes
+}
+
+
+----------------------------------------------------------------------
+-- MANDO Y CONSOLA
+----------------------------------------------------------------------
+Config.Gamepad = {
+	Keys = {
+		Fire = Enum.KeyCode.ButtonR2,
+		Reload = Enum.KeyCode.ButtonX,
+		Scope = Enum.KeyCode.ButtonL2, -- siguiente mira
+		ScopeNext = Enum.KeyCode.ButtonR1,
+		ScopePrevious = Enum.KeyCode.ButtonL1,
+		Grab = Enum.KeyCode.ButtonX, -- el corredor no tiene rifle que recargar
+		Accept = Enum.KeyCode.ButtonA,
+		Back = Enum.KeyCode.ButtonB,
+		Help = Enum.KeyCode.DPadUp,
+		Vhs = Enum.KeyCode.DPadLeft,
+		Music = Enum.KeyCode.DPadRight,
+	},
+	-- Con la mira. 1 = la imagen gira en pantalla lo mismo que sin zoom.
+	AimSensitivity = 0.4,
+	-- La mira va mas lenta cerca de un corredor a la vista. No apunta sola
+	-- ni frena sobre quien esta a cubierto. 1 = sin ayuda.
+	AimSlowdown = 0.5,
+	AimSlowdownArea = 0.08, -- tamano de esa zona (parte del alto de pantalla)
+	-- Televisor: se ve de lejos y puede recortar los bordes.
+	TvScale = 1.5,
+	TvMargin = 0.03, -- parte de la pantalla que se deja libre en cada borde
 }
 
 

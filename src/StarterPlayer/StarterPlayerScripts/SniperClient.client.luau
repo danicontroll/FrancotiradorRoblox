@@ -43,13 +43,33 @@ local scopeLocked = sniperLock.Enabled ~= false and sniperLock.ForceScope == tru
 -- frame: ningun remote ni modulo que tarde puede dejar al jugador sin
 -- apuntar ni disparar.
 local inputHandlers = {}
+local padKeys = Config.Gamepad.Keys
 
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
 	end
 
-	if input.UserInputType == Enum.UserInputType.MouseButton2
+	local key = input.KeyCode
+	if key == padKeys.Fire then
+		if inputHandlers.fire then
+			inputHandlers.fire()
+		end
+	elseif key == padKeys.Reload then
+		if inputHandlers.reload then
+			inputHandlers.reload()
+		end
+	elseif key == padKeys.Scope then
+		-- Con la mira fija no hay nada que abrir: cambia de aumento.
+		local action = if scopeLocked then inputHandlers.scope else inputHandlers.aim
+		if action then
+			action()
+		end
+	elseif key == padKeys.ScopeNext or key == padKeys.ScopePrevious then
+		if inputHandlers.scopeStep then
+			inputHandlers.scopeStep(if key == padKeys.ScopeNext then 1 else -1)
+		end
+	elseif input.UserInputType == Enum.UserInputType.MouseButton2
 		or input.KeyCode == Enum.KeyCode.Q
 	then
 		if inputHandlers.aim then
@@ -208,12 +228,21 @@ local function newLabel(parent, name, text, size, position, textSize, color, fon
 	return label
 end
 
+-- Textos aparte de la mira: en el televisor crecen sin deformarla.
+local textGui = Instance.new("ScreenGui")
+textGui.Name = "SniperTextos"
+textGui.ResetOnSpawn = false
+textGui.ScreenInsets = Enum.ScreenInsets.None
+textGui.DisplayOrder = 11
+textGui.Parent = playerGui
+TouchControls.fitTv(textGui)
+
 -- HUD de municion (abajo a la derecha)
 local hud = newFrame(
-	screenGui,
+	textGui,
 	"HUD",
 	UDim2.fromOffset(220, 96),
-	UDim2.new(1, -244, 1, -124),
+	UDim2.new(1 - TouchControls.tvMargin(), -244, 1 - TouchControls.tvMargin(), -124),
 	Style.INK,
 	0.3
 )
@@ -290,7 +319,7 @@ reloadBarFillCorner.CornerRadius = UDim.new(1, 0)
 reloadBarFillCorner.Parent = reloadBarFill
 
 local scopeLabel = newLabel(
-	screenGui,
+	textGui,
 	"MiraActiva",
 	"Mira 8x   -   alcance 520",
 	UDim2.fromOffset(360, 24),
@@ -305,7 +334,7 @@ scopeLabel.ZIndex = 10
 
 -- Aviso breve al cambiar de mira: confirma cual quedo activa y su alcance.
 local scopeToast = newLabel(
-	screenGui,
+	textGui,
 	"AvisoMira",
 	"",
 	UDim2.fromOffset(360, 22),
@@ -334,7 +363,7 @@ end
 
 -- Aviso del nuevo francotirador (D-10)
 local roleLabel = newLabel(
-	screenGui,
+	textGui,
 	"AnuncioRol",
 	"",
 	UDim2.fromOffset(640, 28),
@@ -353,7 +382,7 @@ local controlsText = scopeLocked
 	and "CLIC IZQ: disparar   |   MIRA FIJA   |   T / 1-2-3 / rueda: cambiar mira   |   R: recargar"
 	or "CLIC IZQ: disparar   |   CLIC DER/Q: mira   |   T / 1-2-3 / rueda: cambiar mira   |   R: recargar"
 local controlsLabel = newLabel(
-	screenGui,
+	textGui,
 	"Controles",
 	controlsText,
 	UDim2.fromOffset(760, 20),
@@ -366,9 +395,24 @@ local controlsLabel = newLabel(
 controlsLabel.Visible = false
 controlsLabel.ZIndex = 13 -- sobre las barras negras de la mira
 
+local function refreshControlsText()
+	if TouchControls.isGamepad() then
+		local name = TouchControls.keyName
+		controlsLabel.Text = string.format(
+			"%s: disparar   |   %s / %s: cambiar mira   |   %s: recargar",
+			name(padKeys.Fire), name(padKeys.ScopePrevious), name(padKeys.ScopeNext),
+			name(padKeys.Reload)
+		)
+	else
+		controlsLabel.Text = controlsText
+	end
+end
+TouchControls.onChanged(refreshControlsText)
+refreshControlsText()
+
 -- Aviso corto de por que no sale el disparo (sin balas, recargando...).
 local shotToast = newLabel(
-	screenGui,
+	textGui,
 	"AvisoDisparo",
 	"",
 	UDim2.fromOffset(460, 22),
@@ -718,6 +762,35 @@ local function applyInitialAim()
 	end
 end
 
+-- Apuntar con palanca: frena un poco sobre un corredor a la vista. La linea
+-- de vision evita que el freno delate a quien esta a cubierto.
+local slowdownParams = RaycastParams.new()
+slowdownParams.FilterType = Enum.RaycastFilterType.Exclude
+local function isNearTarget()
+	local camera = workspace.CurrentCamera
+	local character = player.Character
+	-- No la de la camara: Roblox ya la ha girado de mas en este fotograma.
+	local look = CFrame.fromOrientation(shownAim.X, shownAim.Y, 0).LookVector
+	local origin = camera.CFrame.Position
+	local area = math.rad(camera.FieldOfView) * Config.Gamepad.AimSlowdownArea
+	for _, other in ipairs(Players:GetPlayers()) do
+		local target = other ~= player and other.Character
+		local root = target and target:FindFirstChild("HumanoidRootPart")
+		if root then
+			local offset = root.Position - origin
+			if offset.Magnitude <= currentScopeData().Range and look:Angle(offset) < area then
+				slowdownParams.FilterDescendantsInstances = {
+					character, target, workspace:FindFirstChild("MurosTorreLocal"),
+				}
+				if not workspace:Raycast(origin, offset, slowdownParams) then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
 -- Parte del giro de Roblox que se deja pasar.
 local function aimAmount()
 	if TouchControls.isTouch() then
@@ -733,6 +806,10 @@ local function aimAmount()
 	-- abarca la mira con lo que abarca la vista normal.
 	local zoom = math.tan(math.rad(currentScopeData().Zoom) / 2)
 		/ math.tan(math.rad(defaultFov) / 2)
+	if TouchControls.isGamepad() then
+		local pad = Config.Gamepad
+		return zoom * pad.AimSensitivity * (if isNearTarget() then pad.AimSlowdown else 1)
+	end
 	return zoom * weapon.Aim.ScopeSensitivity
 end
 
@@ -1530,7 +1607,12 @@ if ShotResult then
 		elseif reason == "recargando" then
 			showShotToast("RECARGANDO...")
 		elseif reason == "sin-balas" then
-			showShotToast(TouchControls.isTouch() and "SIN BALAS - TOCA RECARGAR" or "SIN BALAS - PULSA R")
+			showShotToast(
+				if TouchControls.isTouch() then "SIN BALAS - TOCA RECARGAR"
+				elseif TouchControls.isGamepad()
+					then "SIN BALAS - PULSA " .. string.upper(TouchControls.keyName(padKeys.Reload))
+				else "SIN BALAS - PULSA R"
+			)
 		elseif reason == "cadencia" then
 			showShotToast("ESPERA UN MOMENTO")
 		elseif reason == "sin-personaje" or reason == "sin-humanoid" then

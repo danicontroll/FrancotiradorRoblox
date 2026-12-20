@@ -1,6 +1,6 @@
 # Francotirador (Roblox)
 
-Version actual: **v0.38.0** (2026-12-20). Este es el unico documento vivo del proyecto: contexto, guia, hoja de ruta, biblioteca de sistemas e historial.
+Version actual: **v0.39.0** (2026-12-20). Este es el unico documento vivo del proyecto: contexto, guia, hoja de ruta, biblioteca de sistemas e historial.
 
 Carrera de 800 studs contra un francotirador: los corredores avanzan cubriendose y quien lo toca se queda con su puesto. Pensado para mas de 20 personas por servidor.
 
@@ -27,6 +27,7 @@ Carrera de 800 studs contra un francotirador: los corredores avanzan cubriendose
 **Rifle**
 - 8 balas, recarga de 5 s, miras 4x/8x/12x con alcance distinto, laser visible para todos, sonido 3D.
 - La recarga se ve: el francotirador ve su rifle y sus manos cambiar el cargador y mover el cerrojo, por encima de la mira. Los demas ven al personaje bajar el rifle y recargar.
+- Se juega con mando (Xbox y PlayStation): los textos dicen el boton del mando conectado. En un televisor los textos crecen y se separan de los bordes.
 - El apuntado con raton es continuo y la bala va al punto exacto del centro de la mira.
 
 **Coberturas y minas**
@@ -63,6 +64,7 @@ Carrera de 800 studs contra un francotirador: los corredores avanzan cubriendose
 Studio no permite comprobar esto:
 - Partida real con 20 o mas personas (lo maximo probado son 8 clientes en un PC, en v0.29.0).
 - Telefono o tableta de verdad: solo se ha usado el simulador. Faltan fps, calor y comodidad.
+- Consola y mando de verdad: se probo con el mando virtual de Studio y forzando el tamano de televisor. Faltan fps en consola, comodidad al apuntar y que Roblox detecte el televisor.
 - Guardado real de puntos: necesita el juego publicado.
 - Que Roblox respete el maximo de 30 personas: mirarlo en la configuracion del juego al publicar.
 
@@ -121,21 +123,22 @@ Tambien falta:
 - Recorrido normal: correr 800 studs, subir a la torre y pisar la plataforma.
 - Probar el rifle sin recorrer la pista: `Config.Weapon.Testing.GiveOnSpawn = true`; volver a `false` al terminar.
 - Varios jugadores (puntos, relevo): modo Server & Clients.
+- Mando: menu Test > Controller Emulator y Play. Se maneja con el teclado: WASD e IJKL palancas, 9/0/8/7 = A/B/X/Y, E/P = LT/RT, R/O = LB/RB, 1-4 cruceta. Si O no responde, pulsar RB en el dibujo.
 - Movil: menu Test > Device Simulator, elegir dispositivo y Play. Caminar con el joystick dibujado: pulsar teclas cambia a modo teclado.
 
 ## 5. Controles
 
-| Accion | PC | Movil |
-|---|---|---|
-| Moverse / saltar | WASD / Espacio | Joystick / flecha |
-| Apuntar | Raton | Deslizar el dedo |
-| Disparar | Clic izquierdo | DISPARAR |
-| Cambiar mira | Rueda, T o 1/2/3 | MIRA |
-| Recargar | R | RECARGAR |
-| Arrastrar cobertura | Mantener E | AGARRAR / SOLTAR |
-| Instrucciones | H o boton "?" | Boton "?" |
-| Efecto VHS | V o boton VHS | Boton VHS |
-| Musica si / no | M o boton MUSICA | Boton MUSICA |
+| Accion | PC | Movil | Mando (Xbox / PlayStation) |
+|---|---|---|---|
+| Moverse / saltar | WASD / Espacio | Joystick / flecha | Palanca izquierda / A o Cruz |
+| Apuntar | Raton | Deslizar el dedo | Palanca derecha |
+| Disparar | Clic izquierdo | DISPARAR | RT / R2 |
+| Cambiar mira | Rueda, T o 1/2/3 | MIRA | LB y RB, o LT / L1 y R1, o L2 |
+| Recargar | R | RECARGAR | X / Cuadrado |
+| Arrastrar cobertura | Mantener E | AGARRAR / SOLTAR | X / Cuadrado: una vez coge, otra suelta |
+| Instrucciones | H o boton "?" | Boton "?" | Cruceta arriba; se cierran con A o B |
+| Efecto VHS | V o boton VHS | Boton VHS | Cruceta izquierda |
+| Musica si / no | M o boton MUSICA | Boton MUSICA | Cruceta derecha |
 
 Clic derecho o Q ponen y quitan la mira, salvo para el francotirador, que no puede quitarla. En movil, tocar la pantalla apunta, no dispara.
 
@@ -149,6 +152,7 @@ Todo en `src/ReplicatedStorage/Config.luau`.
 | `Weapon.Aim` | `MouseSensitivity` (sin mira), `ScopeSensitivity` (con mira), `Smoothing` (0 = sin suavizado; mas de 0.05 se siente pesado) |
 | `Weapon.Scopes` | Zoom y alcance de cada mira |
 | `Weapon.SniperLock` | Francotirador en mira y dentro de la torre. El limite sale de `Map.Sniper`: si cambia la plataforma, revisarlo |
+| `Gamepad` | Botones del mando, velocidad de apuntado, freno de la mira sobre un corredor visible (`AimSlowdown`, 1 = sin ayuda) y tamano en televisor |
 | `Weapon.ReloadView` | Animacion de recarga: momentos (`Times`, tambien marcan el sonido), colores del rifle y postura que ven los demas |
 | `Weapon.Laser`, `Weapon.Sound` | Laser visible para todos y sonido |
 | `Capture`, `Role` | `ClaimOnTouch`, `TouchDistance`, `ReliefGrace`, `GracePerPlayer`, `RepairInterval`, `AfkTimeout`, `AfkWarning` |
@@ -398,6 +402,14 @@ Solo QUEUE-001 no depende de nada. Los demas leen `Config`, asi que hay que copi
 ## 11. Historial de versiones
 
 Para volver a una version: `git log` y despues `git checkout <commit>`. La `v0.30.0` tiene ademas una etiqueta.
+
+### v0.39.0 - 2026-12-20 - Mando y consola
+- **Cambios:** todo se maneja con mando; textos segun el mando (Xbox o PlayStation); tamano y margenes de televisor; al apuntar con palanca la mira va a la mitad de velocidad sobre un corredor a la vista. No apunta sola y no frena si el corredor esta a cubierto, para no delatarlo.
+- **Por que:** pedido del dueno. Antes, con mando no se podia recargar, cambiar de mira, arrastrar coberturas ni cerrar las instrucciones.
+- **Archivos:** `Config` (`Gamepad`), `TouchControls`, `SniperClient`, `CoverGrabClient`, `InstructionsClient`, `ScoreClient`, `SoundClient`, `VhsClient`, `ReloadClient`. El servidor no cambia.
+- **Fallos encontrados al probar y corregidos:** nombres de Xbox con mando de PlayStation al arrancar; textos descentrados en televisor; el freno de la mira no actuaba (se media con la camara ya girada por Roblox y lo tapaban los muros invisibles de la torre).
+- **Pruebas:** cada boton con el mando virtual generico y de PS5 (RB solo se vio llegar al juego; su accion se probo asignada a otro boton); giro con mira 8x de 28 grados/s, 14 sobre un corredor visible y 28 si esta tapado; PC a 60 fps con un tiron de 179 ms al destruir todo el mapa, que vuelve en 46.7 s sin duplicados; 3 jugadores: subir, relevo, eliminar, reaparecer y puntos; Galaxy S22 Ultra simulado.
+- **Pendiente:** consola y mando reales.
 
 ### v0.38.0 - 2026-12-20 - Minas nuevas y recarga animada
 - **Cambios:** mina redisenada; recarga en primera persona encima de la mira, con sonido a tiempo; recarga visible para los demas.

@@ -13,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local Style = require(ReplicatedStorage:WaitForChild("Style"))
+local TouchControls = require(script.Parent:WaitForChild("TouchControls"))
 local score = Config.Score
 
 local player = Players.LocalPlayer
@@ -33,6 +34,7 @@ screenGui.IgnoreGuiInset = true
 -- siempre puesta y tambien necesita ver sus puntos.
 screenGui.DisplayOrder = 11
 screenGui.Parent = playerGui
+TouchControls.fitTv(screenGui)
 
 local function newLabel(parent, name, textSize, color, font)
 	local label = Instance.new("TextLabel")
@@ -53,7 +55,7 @@ end
 local panel = Instance.new("Frame")
 panel.Name = "Puntos"
 panel.AnchorPoint = Vector2.new(0, 0.5)
-panel.Position = UDim2.new(0, 16, 0.5, 0)
+panel.Position = UDim2.new(TouchControls.tvMargin(), 16, 0.5, 0)
 panel.Size = UDim2.fromOffset(130, 56)
 panel.BackgroundColor3 = Style.INK
 panel.BackgroundTransparency = 0.15

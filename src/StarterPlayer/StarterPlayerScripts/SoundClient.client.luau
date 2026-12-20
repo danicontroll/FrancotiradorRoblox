@@ -21,6 +21,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local Style = require(ReplicatedStorage:WaitForChild("Style"))
+local TouchControls = require(script.Parent:WaitForChild("TouchControls"))
 local audio = Config.Audio
 if not audio.Enabled then
 	return
@@ -475,6 +476,7 @@ gui.ResetOnSpawn = false
 gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 gui.DisplayOrder = 19
 gui.Parent = playerGui
+TouchControls.fitTv(gui)
 
 local button = Instance.new("TextButton")
 button.Name = "Musica"
@@ -496,7 +498,9 @@ local function toggleMusic()
 end
 button.Activated:Connect(toggleMusic)
 UserInputService.InputBegan:Connect(function(input, processed)
-	if not processed and input.KeyCode == Enum.KeyCode.M then
+	if not processed
+		and (input.KeyCode == Enum.KeyCode.M or input.KeyCode == Config.Gamepad.Keys.Music)
+	then
 		toggleMusic()
 	end
 end)
@@ -506,7 +510,9 @@ refreshButton()
 -- francotirador lo tiene debajo de los puntos.
 local function placeButton()
 	local below = UserInputService.TouchEnabled and isSniper()
-	button.Position = if below then UDim2.new(0, 16, 0.5, 92) else UDim2.new(0, 196, 0.5, -36)
+	button.Position = if below
+		then UDim2.new(0, 16, 0.5, 92)
+		else UDim2.new(TouchControls.tvMargin(), 196, 0.5, -36)
 end
 remotes:GetAttributeChangedSignal("FrancotiradorId"):Connect(placeButton)
 placeButton()

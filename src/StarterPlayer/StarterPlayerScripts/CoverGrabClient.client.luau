@@ -5,8 +5,8 @@
 	Permite agarrar y arrastrar coberturas destructibles manteniendo E
 	cerca de una caja, un muro bajo o un barril.
 
-	  - En movil: el boton AGARRAR la coge y la suelta, y la cobertura va
-	    por delante del personaje mientras camina.
+	  - En movil (boton AGARRAR) y con mando: una pulsacion la coge y otra la
+	    suelta, y va por delante del personaje mientras camina.
 	  - Solo pide al servidor: agarrar, mover y soltar.
 	  - Mueve el raton y la cobertura sigue el punto del suelo.
 	  - Muestra un aviso y un recuadro azul sobre la cobertura.
@@ -70,6 +70,7 @@ gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.DisplayOrder = 9
 gui.Parent = playerGui
+TouchControls.fitTv(gui)
 
 local hint = Instance.new("TextLabel")
 hint.Name = "Aviso"
@@ -258,6 +259,19 @@ local function refreshHint()
 		return
 	end
 
+	-- Un boton tactil de antes no debe quedarse al pasar a teclado o mando.
+	grabButton.Visible = false
+
+	if TouchControls.isGamepad() then
+		local key = TouchControls.keyName(Config.Gamepad.Keys.Grab)
+		hint.Visible = dragging ~= nil or pending ~= nil or findNearestCover() ~= nil
+		hint.Text = if dragging
+			then grab.TouchDragText .. "   ·   " .. key .. ": soltar"
+			else key .. "  -  Arrastrar cobertura"
+		hint.TextColor3 = if dragging then grab.HintColor else grab.HintTextColor
+		return
+	end
+
 	if dragging then
 		hint.Text = grab.DragText
 		hint.TextColor3 = grab.HintColor
@@ -316,23 +330,31 @@ local function requestGrab()
 end
 
 
-UserInputService.InputBegan:Connect(function(input, processed)
-	if not processed and input.KeyCode == grab.Key then
+-- Dedo y mando: una pulsacion coge y otra suelta.
+local function toggleGrab()
+	if dragging then
+		releaseLocal(true)
+	else
 		requestGrab()
+	end
+end
+
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then
+		return
+	end
+	if input.KeyCode == grab.Key then
+		requestGrab()
+	elseif input.KeyCode == Config.Gamepad.Keys.Grab then
+		toggleGrab()
 	end
 end)
 
 
 -- A la izquierda del boton de saltar de Roblox.
 grabButton = TouchControls.addButton(
-	"Agarrar", "AGARRAR", 74, 115, 20, Color3.fromRGB(40, 110, 170),
-	function()
-		if dragging then
-			releaseLocal(true)
-		else
-			requestGrab()
-		end
-	end
+	"Agarrar", "AGARRAR", 74, 115, 20, Color3.fromRGB(40, 110, 170), toggleGrab
 )
 
 
@@ -438,7 +460,7 @@ RunService.RenderStepped:Connect(function()
 	-- Punto del suelo bajo el raton, a la altura de la cobertura.
 	local planeY = dragging.y + grab.Lift
 	local point
-	if TouchControls.isTouch() then
+	if TouchControls.isTouch() or TouchControls.isGamepad() then
 		point = pointInFront(root, dragging.model, planeY)
 	else
 		point = rayPointOnPlane(planeY)

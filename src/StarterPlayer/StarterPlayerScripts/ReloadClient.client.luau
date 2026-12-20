@@ -20,6 +20,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local Style = require(ReplicatedStorage:WaitForChild("Style"))
+local TouchControls = require(script.Parent:WaitForChild("TouchControls"))
 local weapon = Config.Weapon
 local view = weapon.ReloadView
 if not view.Enabled then
@@ -207,6 +208,7 @@ local function buildScene()
 	fill.Parent = track
 
 	gui.Parent = playerGui
+	TouchControls.fitTv(pill)
 	return { gui = gui, shade = shade, pieces = pieces, pill = pill, fill = fill }
 end
 

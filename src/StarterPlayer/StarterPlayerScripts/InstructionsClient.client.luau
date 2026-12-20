@@ -3,13 +3,15 @@
 	LocalScript que debe vivir en StarterPlayerScripts.
 
 	Explica el juego en el centro de la pantalla al entrar en la partida.
-	Se cierra con el boton, con Intro, al echar a correr o pasado
-	Config.Instructions.MaxTime. El boton "?" (o la tecla H) la reabre.
+	Se cierra con el boton, con Intro, con A o B del mando, al echar a correr
+	o pasado Config.Instructions.MaxTime. El boton "?", la tecla H o la
+	cruceta hacia arriba la reabren.
 
 	Mientras se lee la primera vez, el servidor mantiene el escudo de salida
 	(SpawnProtection): aqui solo se avisa de que se cerro.
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -170,16 +172,25 @@ playButton.Parent = panel
 Style.pill(playButton)
 Style.burst(playButton)
 
+-- En su propia interfaz: en el televisor crece con los demas botones.
+local helpGui = Instance.new("ScreenGui")
+helpGui.Name = "AyudaBoton"
+helpGui.ResetOnSpawn = false
+helpGui.IgnoreGuiInset = true
+helpGui.DisplayOrder = 20
+helpGui.Parent = playerGui
+TouchControls.fitTv(helpGui)
+
 -- Justo encima del panel de puntos (ScoreClient).
 local helpButton = Instance.new("TextButton")
 helpButton.Name = "Ayuda"
 helpButton.AnchorPoint = Vector2.new(0, 1)
-helpButton.Position = UDim2.new(0, 16, 0.5, -36)
+helpButton.Position = UDim2.new(TouchControls.tvMargin(), 16, 0.5, -36)
 helpButton.Size = UDim2.fromOffset(40, 40)
 
 helpButton.Text = "?"
 helpButton.TextSize = 22
-helpButton.Parent = gui
+helpButton.Parent = helpGui
 Style.pill(helpButton)
 
 
@@ -189,6 +200,18 @@ local function refreshControls()
 		runnerControls.Text = "Joystick: moverte  ·  Flecha: saltar\nAGARRAR: llevarte una cobertura"
 		sniperControls.Text = "Desliza el dedo: apuntar\nBotones: DISPARAR, MIRA y RECARGAR"
 		vhsText.Text = "¿Te molesta el efecto de cinta? Quítalo con el botón VHS"
+	elseif TouchControls.isGamepad() then
+		local keys, name = Config.Gamepad.Keys, TouchControls.keyName
+		playButton.Text = "¡A JUGAR!  (" .. name(keys.Accept) .. ")"
+		runnerControls.Text = string.format(
+			"Palanca izq.: moverte  ·  %s: saltar\n%s: coger o soltar una cobertura",
+			name(keys.Accept), name(keys.Grab)
+		)
+		sniperControls.Text = string.format(
+			"Palanca der.: apuntar  ·  %s: disparar\n%s / %s: cambiar mira  ·  %s: recargar",
+			name(keys.Fire), name(keys.ScopePrevious), name(keys.ScopeNext), name(keys.Reload)
+		)
+		vhsText.Text = "Cruceta:  arriba, esta ayuda  ·  izquierda, efecto de cinta  ·  derecha, música"
 	else
 		playButton.Text = "¡A JUGAR!  (Intro)"
 		runnerControls.Text = "WASD: moverte  ·  Espacio: saltar\nMantén E: arrastrar una cobertura"
@@ -284,10 +307,18 @@ end)
 playButton.Activated:Connect(close)
 helpButton.Activated:Connect(toggle)
 UserInputService.InputBegan:Connect(function(input, processed)
+	local keys = Config.Gamepad.Keys
+	-- Antes de mirar "processed": Roblox ya usa ese boton para saltar.
+	if (input.KeyCode == keys.Accept or input.KeyCode == keys.Back)
+		and not GuiService.MenuIsOpen
+	then
+		close()
+		return
+	end
 	if processed then
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.H then
+	if input.KeyCode == Enum.KeyCode.H or input.KeyCode == keys.Help then
 		toggle()
 	elseif input.KeyCode == Enum.KeyCode.Return then
 		close()

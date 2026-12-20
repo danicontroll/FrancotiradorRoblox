@@ -2,11 +2,13 @@
 	TouchControls.luau
 	ModuleScript (cliente) que debe vivir en StarterPlayerScripts.
 
-	Lo comun a moviles y tabletas: saber si se juega con el dedo, crear los
-	botones tactiles y rebajar los efectos (Config.Mobile). Cada script
-	decide que hace su boton y cuando se ve; aqui no hay reglas de juego.
+	Lo comun a moviles, tabletas y mando: saber con que se juega, crear los
+	botones tactiles, rebajar los efectos (Config.Mobile), nombrar los
+	botones del mando y ampliar los textos en un televisor (Config.Gamepad).
+	Cada script decide que hace su boton; aqui no hay reglas de juego.
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -26,6 +28,50 @@ function TouchControls.isTouch()
 end
 
 
+function TouchControls.isGamepad()
+	return UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+end
+
+
+-- Nombre del boton tal como sale en el mando conectado.
+local XBOX = {
+	ButtonA = "A", ButtonB = "B", ButtonX = "X", ButtonY = "Y",
+	ButtonL1 = "LB", ButtonR1 = "RB", ButtonL2 = "LT", ButtonR2 = "RT",
+}
+local PLAYSTATION = {
+	ButtonA = "Cruz", ButtonB = "Círculo", ButtonX = "Cuadrado", ButtonY = "Triángulo",
+	ButtonL1 = "L1", ButtonR1 = "R1", ButtonL2 = "L2", ButtonR2 = "R2",
+}
+function TouchControls.keyName(keyCode)
+	local isPlayStation =
+		UserInputService:GetStringForKeyCode(Enum.KeyCode.ButtonA) == "ButtonCross"
+	local names = if isPlayStation then PLAYSTATION else XBOX
+	return names[keyCode.Name] or keyCode.Name
+end
+
+
+local function isTv()
+	return GuiService:IsTenFootInterface()
+		or GuiService.ViewportDisplaySize == Enum.DisplaySize.Large
+end
+
+-- Parte de la pantalla que hay que dejar libre en cada borde.
+function TouchControls.tvMargin()
+	return if isTv() then Config.Gamepad.TvMargin else 0
+end
+
+-- Amplia los textos de una interfaz en el televisor.
+function TouchControls.fitTv(gui)
+	local scale = Instance.new("UIScale")
+	scale.Parent = gui
+	local function refresh()
+		scale.Scale = if isTv() then Config.Gamepad.TvScale else 1
+	end
+	GuiService:GetPropertyChangedSignal("ViewportDisplaySize"):Connect(refresh)
+	refresh()
+end
+
+
 -- Cantidad de un efecto visual: completa en PC, rebajada en movil.
 function TouchControls.effectCount(count)
 	if not TouchControls.isTouch() then
@@ -37,6 +83,9 @@ end
 
 function TouchControls.onChanged(callback)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(callback)
+	-- Al arrancar, el nombre de los botones llega despues que el mando.
+	UserInputService.GamepadConnected:Connect(callback)
+	UserInputService.LastInputTypeChanged:Connect(callback)
 end
 
 
