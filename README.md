@@ -411,6 +411,7 @@ Para volver a una version: `git log` y despues `git checkout <commit>`. La `v0.3
 - **Decision:** la voz la genera Roblox (`AudioTextToSpeech`, voz 101), sin subir audios. Limite de Roblox: 1 + 6 por jugador frases nuevas al minuto; cada cantidad se genera una vez por jugador y se guarda. Si falla, queda el sonido de puntos.
 - **Archivos:** nuevo `VoiceClient`; `Config` (`Audio.Voice`), `tools/`, `default.project.json`.
 - **Pruebas:** en Studio con avisos de 10, 100, 25 + 15 y seguidos: frases generadas, con sonido y sin pisarse.
+- **Publicada** en Roblox el 2026-12-20 sobre "La dictadura del calvo" (Studio: File > Publish As > elegir el juego > Overwrite). El juego esta en privado.
 - **Pendiente:** ajustar el tono de oido (`Pitch`, `Speed`, `Volume`).
 
 ### v0.39.1 - 2026-12-20 - Botones del mando dibujados en las instrucciones
