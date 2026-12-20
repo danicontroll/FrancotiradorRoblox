@@ -1322,7 +1322,7 @@ Config.Mobile = {
 -- Se compra en la salida con Robux. El precio real es el del producto en el
 -- panel de creador de Roblox; Price solo se ensena si no se puede leer.
 Config.Shield = {
-	ProductId = 0, -- producto de desarrollador; 0 = no esta a la venta
+	ProductId = 3748934270, -- "Escudo 2 minutos"; 0 = no esta a la venta
 	Price = 200,
 	Duration = 120, -- segundos; dos compras se suman
 	BuyDistance = 25, -- studs tras la salida en los que aun se ofrece

@@ -415,7 +415,8 @@ Para volver a una version: `git log` y despues `git checkout <commit>`. La `v0.3
 - **Decision:** el tiempo solo corre con el personaje vivo y fuera del puesto; se conserva al morir o al volver al mismo servidor, y dos compras se suman. El precio lo fija el producto en Roblox (`Config.Shield.ProductId`).
 - **Archivos:** nuevos `ShieldService`, `ShopService` y `ShieldClient`; `Config.Shield`, `tools/`, `default.project.json`.
 - **Pruebas:** en Studio, caducidad, 3 minas, disparo con y sin escudo, caida, muerte y pausa en el puesto.
-- **Pendiente:** crear el producto en Roblox, poner su ID, probar la compra y publicar. Con ID 0 el boton no sale.
+- **Publicada** en Roblox el 2026-12-20. Producto "Escudo 2 minutos", ID 3748934270, 200 Robux, sin precios administrados (cobraria distinto por pais). Compra de prueba en la copia en linea desde Studio: ventana, entrega y cuenta atras bien.
+- **Pendiente:** probarlo en una partida real con otra persona.
 
 ### v0.41.0 - 2026-12-20 - Carteles con el personaje de Roblox
 - **Cambios:** los carteles muestran al personaje de Roblox de danicontroll con uniforme, mano en el pecho, cabeza alta y lengua fuera, mas el lema y @danicontroll. Los logos de Kick, TikTok y Twitch pasan a ser estrellas. Focos mas suaves para que se lea el lema.
