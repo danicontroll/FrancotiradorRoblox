@@ -76,6 +76,8 @@ Tambien falta:
 
 **Antes de publicar, los carteles:** Roblox no lee imagenes de una carpeta. Hay que subir `assets/carteles/cartel_1.png` y `cartel_2.png` a Roblox y poner sus ID en `Config.Posters.Images`. Sin ID, en Studio se ve una copia de 16 colores y en el juego publicado sale el lema en texto. Los logos (Kick, TikTok, Twitch) y el usuario de la imagen pueden hacer que la moderacion la rechace: conviene tener una version sin ellos.
 
+**Nombre publico y portada:** el juego se llama "La Dictadura del Calvo". Banner e icono para subir a Roblox en `assets/publicacion/`.
+
 **Siguiente paso:** publicar, jugar al menos 15 minutos con 20 o mas personas y copiar las lineas `[Informe]` (F9 > Log > Server). Objetivo: que cada francotirador dure de 1 a 3 minutos y que los dos roles ganen puntos parecidos. Si domina, tocar en este orden: `FireRate`, coberturas del tramo medio, recarga.
 
 **A vigilar en esa partida:**
