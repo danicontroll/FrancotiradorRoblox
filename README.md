@@ -1,6 +1,6 @@
 # Francotirador (Roblox)
 
-Version actual: **v0.40.0** (2026-12-20). Este es el unico documento vivo del proyecto: contexto, guia, hoja de ruta, biblioteca de sistemas e historial.
+Version actual: **v0.41.0** (2026-12-20). Este es el unico documento vivo del proyecto: contexto, guia, hoja de ruta, biblioteca de sistemas e historial.
 
 Carrera de 800 studs contra un francotirador: los corredores avanzan cubriendose y quien lo toca se queda con su puesto. Pensado para mas de 20 personas por servidor.
 
@@ -76,7 +76,7 @@ Tambien falta:
 
 **Musica y directos:** las pistas son de APM, incluidas en la biblioteca gratuita de Roblox y validas dentro de Roblox. No se encontro nada oficial que garantice que no haya reclamaciones en directos o videos (Twitch, YouTube, Kick, TikTok). Para emitir, quitar la musica con M.
 
-**Antes de publicar, los carteles:** Roblox no lee imagenes de una carpeta. Hay que subir `assets/carteles/cartel_1.png` y `cartel_2.png` a Roblox y poner sus ID en `Config.Posters.Images`. Sin ID, en Studio se ve una copia de 16 colores y en el juego publicado sale el lema en texto. Los logos (Kick, TikTok, Twitch) y el usuario de la imagen pueden hacer que la moderacion la rechace: conviene tener una version sin ellos.
+**Carteles:** se dibujan con el personaje de Roblox del dueno (`PosterArt`), sin subir imagenes. Falta verlos en el juego publicado y medir su coste en un movil real; si pesan, `Config.Posters.Enabled = false`. Las imagenes originales siguen en `assets/carteles/`, pero el juego ya no las usa.
 
 **Nombre publico y portada:** el juego se llama "La Dictadura del Calvo". Banner e icono para subir a Roblox en `assets/publicacion/`.
 
@@ -171,7 +171,7 @@ Todo en `src/ReplicatedStorage/Config.luau`.
 | `Map.LimitHeight`, `Map.SideGates` | Muro invisible del borde; rejas laterales: separacion, largo y alto |
 | `Audio` | ID y volumen de cada sonido, pasos por material, musica por capas y que sube la tension |
 | `Prison` | Muros, torres de vigilancia, porticos, farolas y detalles del suelo |
-| `Posters` | Carteles: ID de las imagenes, tamano, sitio y focos |
+| `Posters` | Carteles: personaje, usuario, lema, colores, tamano, sitio y focos |
 | `CoverLook` | Detalle de las coberturas en cada cliente |
 | `Vhs` | Niveles y fuerza del efecto; `CleanBelowFov` quita el ruido con zoom |
 | `Mobile` | `AimSensitivity`, `EffectsScale`, `TabletScale` |
@@ -212,7 +212,8 @@ Todo en `src/ReplicatedStorage/Config.luau`.
 | `SniperClient` | Apuntado, mira, HUD y peticiones de disparo |
 | `ReloadClient` | Animacion de recarga, en primera persona y vista por los demas |
 | `CoverDestructionClient` | Astillas y polvo |
-| `PrisonClient` | Imagen de los carteles y movimiento de los reflectores |
+| `PrisonClient` | Pone los carteles y mueve los reflectores |
+| `PosterArt` | Dibuja los carteles: personaje de Roblox del dueno, uniforme y letras |
 | `CoverLookClient` | Detalle de coberturas, grietas, piezas sueltas y agujeros |
 | `CoverGrabClient` | Arrastre |
 | `ExplosionClient` | Explosiones, crateres, parpadeo, sacudida y empuje propio |
@@ -404,6 +405,14 @@ Solo QUEUE-001 no depende de nada. Los demas leen `Config`, asi que hay que copi
 ## 11. Historial de versiones
 
 Para volver a una version: `git log` y despues `git checkout <commit>`. La `v0.30.0` tiene ademas una etiqueta.
+
+### v0.41.0 - 2026-12-20 - Carteles con el personaje de Roblox
+- **Cambios:** los carteles muestran al personaje de Roblox de danicontroll con uniforme, mano en el pecho, cabeza alta y lengua fuera, mas el lema y @danicontroll. Los logos de Kick, TikTok y Twitch pasan a ser estrellas. Focos mas suaves para que se lea el lema.
+- **Por que:** pedido del dueno; en el juego publicado salia solo el texto, porque las imagenes no tenian ID de Roblox.
+- **Decision:** dibujo 3D dentro del juego (`ViewportFrame`), sin imagenes que subir ni revisar. El cartel cuelga de `PlayerGui` con `Adornee`: dentro de `Workspace`, Roblox no dibuja el 3D. Sin logos: segun avisos del foro de desarrolladores, Roblox no permite promocionar redes externas dentro del juego.
+- **Archivos:** nuevo `PosterArt`; `PrisonClient`, `Config.Posters`, `tools/`, `default.project.json`. Se quita `tools/carteles.ps1`.
+- **Pruebas:** en Studio, las 13 caras con personaje, vistas desde la salida, de cerca y desde la torre. En PC, de 1 a 3 ms mas de CPU por fotograma (Studio en segundo plano: medida aproximada).
+- **Pendiente:** verlos en el juego publicado y en un movil real.
 
 ### v0.40.0 - 2026-12-20 - Voz del dictador
 - **Cambios:** al ganar puntos, una voz grave de megafono dice "Has ganado 10 puntos" (o la cantidad que sea). Solo la oye quien los gana. Los puntos que llegan juntos se suman en una frase.

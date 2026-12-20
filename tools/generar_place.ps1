@@ -45,6 +45,7 @@ $explosionClientSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\Explosion
 
 $touchSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\TouchControls.luau"
 $padIconsSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\PadIcons.luau"
+$posterArtSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\PosterArt.luau"
 $voiceSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\VoiceClient.client.luau"
 
 $scenerySrc = Read-Src "src\ServerScriptService\Scenery.luau"
@@ -53,7 +54,6 @@ $vhsSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\VhsClient.client.luau
 
 $prisonSrc = Read-Src "src\ServerScriptService\Prison.luau"
 $prisonClientSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\PrisonClient.client.luau"
-. (Join-Path $PSScriptRoot "carteles.ps1")
 
 $styleSrc = Read-Src "src\ReplicatedStorage\Style.luau"
 $reloadClientSrc = Read-Src "src\StarterPlayer\StarterPlayerScripts\ReloadClient.client.luau"
@@ -89,7 +89,6 @@ $sb = New-Object System.Text.StringBuilder
 $ref = New-Ref
 [void]$sb.AppendLine("    <Item class=""ModuleScript"" referent=""$ref""><Properties><string name=""Name"">Config</string><ProtectedString name=""Source"">$(CData $configSrc)</ProtectedString></Properties></Item>")
 [void]$sb.AppendLine("    <Item class=""ModuleScript"" referent=""STYLE""><Properties><string name=""Name"">Style</string><ProtectedString name=""Source"">$(CData $styleSrc)</ProtectedString></Properties></Item>")
-[void]$sb.AppendLine((Get-CartelXml (Join-Path $root "assets\carteles") $configSrc))
 [void]$sb.AppendLine('  </Item>')
 
 # ServerScriptService
@@ -131,6 +130,7 @@ foreach ($pair in @(
     @("LocalScript", "ExplosionClient", $explosionClientSrc),
     @("ModuleScript", "TouchControls", $touchSrc),
     @("ModuleScript", "PadIcons", $padIconsSrc),
+    @("ModuleScript", "PosterArt", $posterArtSrc),
     @("LocalScript", "VoiceClient", $voiceSrc),
     @("LocalScript", "InstructionsClient", $instructionsSrc),
     @("LocalScript", "CoverLookClient", $coverLookSrc),

@@ -8,7 +8,7 @@
 	Config.Posters): nada choca, frena balas ni activa minas, y nada tapa la
 	linea de tiro de la torre.
 
-	PrisonClient pone la imagen de los carteles (tag "Cartel") y mueve los
+	PrisonClient pinta los carteles (tag "Cartel") y mueve los
 	reflectores (tag "Reflector").
 ]]
 

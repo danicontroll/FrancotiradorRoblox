@@ -11,7 +11,7 @@
 
 local Config = {}
 
-Config.Version = "0.40.0"
+Config.Version = "0.41.0"
 
 
 ----------------------------------------------------------------------
@@ -1208,18 +1208,24 @@ Config.Audio = {
 ----------------------------------------------------------------------
 -- CARTELES GIGANTES
 ----------------------------------------------------------------------
--- Images: ID de cada imagen ya subida a Roblox ("rbxassetid://123"). El
--- archivo original esta en assets/carteles/cartel_N.png. Con el ID vacio,
--- en Studio se ve una copia que mete generar_place.ps1 dentro del place, y
--- en el juego publicado sale el lema en texto: Roblox exige subir (y
--- revisar) toda imagen que vean los jugadores.
+-- Los dibuja PosterArt con el personaje de Roblox del dueno: no hay
+-- imagenes que subir. Imagen 1 = multitud con banderas; 2 = franjas.
 Config.Posters = {
 	Enabled = true,
-	Images = { "", "" },
-	FallbackTop = "TODOS SERAN",
-	FallbackMain = "CALVOS",
+	UserId = 11599392454, -- el personaje que sale (danicontroll)
+	UserName = "@danicontroll",
+	Title = "TODOS SERAN",
+	BigTitle = "CALVOS",
+	BigTitleScale = 1.8, -- 1 = 100 puntos; bajar si la palabra es mas larga
 	PaperColor = Color3.fromRGB(236, 222, 196),
 	InkColor = Color3.fromRGB(178, 22, 24),
+	DarkColor = Color3.fromRGB(24, 22, 26),
+	GoldColor = Color3.fromRGB(214, 168, 74),
+	Ambient = Color3.fromRGB(150, 145, 140), -- luz del dibujo
+	LightColor = Color3.fromRGB(255, 244, 225),
+	CanvasSize = Vector2.new(600, 800), -- resolucion de cada cara
+	Brightness = 0.6, -- del cartel en el mapa
+	LoadAttempts = 4, -- intentos de cargar el personaje
 
 	Size = Vector2.new(57, 76), -- ancho y alto en studs (proporcion 3:4)
 	OffsetX = 88, -- distancia al centro de la pista
@@ -1231,7 +1237,7 @@ Config.Posters = {
 		{ 1, 235, 1 }, { -1, 305, 2 }, { 1, 435, 2 }, { -1, 505, 1 }, { 1, 640, 1 }, { -1, 700, 2 },
 	},
 	-- El mas grande, detras de la torre: se ve desde la salida.
-	Main = { Size = Vector2.new(108, 144), BaseY = 46, Behind = 46, Image = 1, BeamTransparency = 0.72 },
+	Main = { Size = Vector2.new(108, 144), BaseY = 46, Behind = 46, Image = 1, BeamTransparency = 0.8 },
 
 	-- Focos en el suelo que alumbran hacia arriba.
 	Lamps = 3,
@@ -1239,9 +1245,9 @@ Config.Posters = {
 	LampColor = Color3.fromRGB(255, 240, 206),
 	LampBrightness = 8,
 	LampAngle = 70,
-	BeamTransparency = 0.35, -- haz visible (1 = invisible)
-	-- Brillo de la imagen arriba del todo; abajo siempre es 1.
-	TopShade = 0.3,
+	BeamTransparency = 0.72, -- haz visible (1 = invisible)
+	-- Sombra arriba del todo (1 = ninguna); abajo no hay.
+	TopShade = 0.72,
 }
 
 
